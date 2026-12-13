@@ -21,8 +21,22 @@ chmod 700 "$STATE/xdg-run"
 printf 'root:x:0:0:root:/root:/bin/bash\nmanta:x:%s:%s:Manta:/work/%s:/bin/bash\n' \
     "$(id -u)" "$(id -g)" "$STATE" > "$STATE/passwd"
 printf 'root:x:0:\nmanta:x:%s:\n' "$(id -g)" > "$STATE/group"
+# LINUX_FUSE=1 reicht /dev/fuse durch: GVfs zeigt eingebundene SMB-Freigaben
+# über FUSE, die SMB-Tests (crates/vfs/tests/smb_samba.rs) brauchen es.
+# FUSE-Mounts verlangen im Container CAP_SYS_ADMIN, deshalb nur auf Wunsch.
+FUSE=
+if [ "${LINUX_FUSE:-}" = 1 ]; then
+    FUSE="--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined"
+fi
+# LINUX_DOCKER_SOCKET=1 reicht den Docker-Socket des Rechners durch, für
+# die Tests der Docker-Anbindung gegen echte Container. Sie starten und
+# löschen dabei eigene Container auf dem Rechner, deshalb nur auf Wunsch.
+SOCKET=
+if [ "${LINUX_DOCKER_SOCKET:-}" = 1 ] && [ -S /var/run/docker.sock ]; then
+    SOCKET="-v /var/run/docker.sock:/var/run/docker.sock --group-add $(stat -c %g /var/run/docker.sock) -e MANTA_TEST_CONTAINERS=1"
+fi
 # shellcheck disable=SC2086
-exec docker run --rm --init ${LINUX_DOCKER_ARGS:-} \
+exec docker run --rm --init $FUSE $SOCKET ${LINUX_DOCKER_ARGS:-} \
     --user "$(id -u):$(id -g)" \
     -v "$PWD":/work -w /work \
     -v "$PWD/$STATE/passwd":/etc/passwd:ro \

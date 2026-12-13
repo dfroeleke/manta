@@ -53,3 +53,8 @@ RUN chmod 755 /usr/local/bin/minio
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gvfs gvfs-backends gvfs-daemons gvfs-fuse libglib2.0-bin fuse3 \
     && rm -rf /var/lib/apt/lists/*
+
+# Docker-Anbindung: nur das Kommandozeilenprogramm. Die Tests gegen echte
+# Container (MANTA_TEST_CONTAINERS=1) sprechen den Docker-Dienst des
+# Rechners an, wenn LINUX_DOCKER_SOCKET=1 dessen Socket durchreicht.
+COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker

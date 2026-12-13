@@ -36,6 +36,8 @@ pub mod local;
 pub mod s3;
 pub mod sftp;
 pub mod smb;
+#[cfg(not(target_os = "macos"))]
+pub mod smb_gio;
 pub mod space;
 pub mod volumes;
 pub mod webdav;

@@ -102,8 +102,15 @@ pub trait Mounter: Send + Sync {
 }
 
 /// The system's mounter (NetFS, `diskutil`, `smbutil`).
+#[cfg(target_os = "macos")]
 pub fn system_mounter() -> Arc<dyn Mounter> {
     Arc::new(NetFsMounter)
+}
+
+/// The system's mounter: GVfs (`gio mount`), see [`crate::smb_gio`].
+#[cfg(not(target_os = "macos"))]
+pub fn system_mounter() -> Arc<dyn Mounter> {
+    Arc::new(crate::smb_gio::GioMounter)
 }
 
 /// The macOS implementation of [`Mounter`].
