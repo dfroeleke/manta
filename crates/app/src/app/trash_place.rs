@@ -333,16 +333,100 @@ impl MantaApp {
                 .map(|a| a.to_string_lossy().into_owned())
                 .collect(),
         );
-        #[cfg(not(test))]
+        #[cfg(all(not(test), target_os = "macos"))]
         if let Err(e) = std::process::Command::new("/usr/bin/open")
             .args(&args)
             .spawn()
         {
             log::warn!("can't run open {args:?}: {e}");
         }
+        #[cfg(all(not(test), not(target_os = "macos")))]
+        match desktop_command(&args) {
+            Some((program, args)) => {
+                if let Err(e) = std::process::Command::new(program).args(&args).spawn() {
+                    log::warn!("can't run {program} {args:?}: {e}");
+                }
+            }
+            None => log::info!("nothing to open for {args:?} on this system"),
+        }
+    }
+}
+
+/// What `open` with `args` means where there is no `open` (the callers
+/// speak its language):
+/// - `-a <desktop entry> <files…>`: start that program with the files
+///   (`gio launch`, which reads the entry's `Exec` line);
+/// - `-t <file>`, `<file or URL>`, `-b <app> <path>`: let the desktop open
+///   it with its default program (`xdg-open`);
+/// - `-b <bundle id>` alone: a Mac app, nothing to start here.
+#[cfg_attr(any(test, target_os = "macos"), allow(dead_code))]
+pub(crate) fn desktop_command(
+    args: &[std::ffi::OsString],
+) -> Option<(&'static str, Vec<std::ffi::OsString>)> {
+    let first = args.first()?.to_string_lossy().into_owned();
+    match first.as_str() {
+        "-a" if args.len() >= 2 => {
+            let mut out = vec!["launch".into()];
+            out.extend(args[1..].iter().cloned());
+            Some(("gio", out))
+        }
+        "-t" => Some(("xdg-open", vec![args.get(1)?.clone()])),
+        "-b" => args.get(2).map(|path| ("xdg-open", vec![path.clone()])),
+        _ => Some(("xdg-open", vec![args[0].clone()])),
     }
 }
 
 /// System Settings › Privacy & Security › Full Disk Access.
 pub(crate) const FULL_DISK_ACCESS_URL: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles";
+
+#[cfg(test)]
+mod tests {
+    use super::desktop_command;
+    use std::ffi::OsString;
+
+    fn cmd(args: &[&str]) -> Option<(&'static str, Vec<String>)> {
+        let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+        desktop_command(&args).map(|(p, a)| {
+            (
+                p,
+                a.iter().map(|a| a.to_string_lossy().into_owned()).collect(),
+            )
+        })
+    }
+
+    #[test]
+    fn open_arguments_without_open() {
+        assert_eq!(
+            cmd(&[
+                "-a",
+                "/usr/share/applications/xed.desktop",
+                "/a b.txt",
+                "/c.txt"
+            ]),
+            Some((
+                "gio",
+                vec![
+                    "launch".to_string(),
+                    "/usr/share/applications/xed.desktop".to_string(),
+                    "/a b.txt".to_string(),
+                    "/c.txt".to_string()
+                ]
+            ))
+        );
+        assert_eq!(
+            cmd(&["-t", "/tmp/crash.txt"]),
+            Some(("xdg-open", vec!["/tmp/crash.txt".to_string()]))
+        );
+        assert_eq!(
+            cmd(&["https://example.org/"]),
+            Some(("xdg-open", vec!["https://example.org/".to_string()]))
+        );
+        assert_eq!(
+            cmd(&["-b", "com.apple.finder", "/home/anna"]),
+            Some(("xdg-open", vec!["/home/anna".to_string()]))
+        );
+        assert_eq!(cmd(&["-b", "com.apple.ActivityMonitor"]), None);
+        assert_eq!(cmd(&[]), None);
+    }
+}

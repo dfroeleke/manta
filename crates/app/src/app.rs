@@ -1503,7 +1503,8 @@ impl MantaApp {
         wanted.extend(trash.clone());
         // Mounted volumes ("Devices"): a disk image was opened, a drive
         // plugged in or ejected elsewhere.
-        let volumes = std::path::Path::new(sidebar::VOLUMES_DIR);
+        let volumes = sidebar::volumes_dir();
+        let volumes = volumes.as_path();
         wanted.insert(volumes.to_path_buf());
         self.live.sync(wanted);
         self.live.poll(now);

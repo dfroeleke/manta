@@ -108,7 +108,15 @@ fn secrets_round_trip_through_gnome_keyring() {
         .write_all(b"test-keyring-password\n")
         .unwrap();
     cleanup.keyring = Some(daemon);
+    // Not before the daemon is up: asking the bus earlier makes it start
+    // a second keyring daemon of its own (service activation), one that
+    // never got the password and has no login keyring.
     let begun = std::time::Instant::now();
+    let control = runtime.join("keyring/control");
+    while !control.exists() && begun.elapsed() < std::time::Duration::from_secs(10) {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(300));
     while !secret_service::available() {
         if begun.elapsed() > std::time::Duration::from_secs(10) {
             eprintln!("skipping: gnome-keyring did not come up");

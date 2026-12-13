@@ -16,6 +16,26 @@ use manta_core::VfsPath;
 /// Where macOS mounts volumes (watched for "Devices").
 pub const VOLUMES_DIR: &str = "/Volumes";
 
+/// The folder whose changes mean a drive came or went: `/Volumes` on
+/// macOS; elsewhere where the desktop mounts drives for the user
+/// (`/media/<user>` or `/run/media/<user>`, made on first use, so their
+/// parent stands in until then).
+pub fn volumes_dir() -> PathBuf {
+    if cfg!(target_os = "macos") {
+        return PathBuf::from(VOLUMES_DIR);
+    }
+    let user = std::env::var("USER").unwrap_or_default();
+    [
+        PathBuf::from("/media").join(&user),
+        PathBuf::from("/run/media").join(&user),
+        PathBuf::from("/media"),
+        PathBuf::from("/run/media"),
+    ]
+    .into_iter()
+    .find(|p| !user.is_empty() && p.is_dir())
+    .unwrap_or_else(|| PathBuf::from("/media"))
+}
+
 #[derive(Clone)]
 pub struct Place {
     pub icon: &'static str,
@@ -73,10 +93,41 @@ pub fn discover_places() -> (Vec<Place>, Vec<Place>) {
         ejectable: false,
         image: None,
     }];
+    // No /Volumes elsewhere: the mounts a user thinks of as drives.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let mut vols: Vec<Place> = manta_vfs::volumes::user_volumes(&manta_vfs::volumes::mounted())
+            .into_iter()
+            .filter(|v| v.path.is_dir())
+            .map(|v| {
+                let network = v.is_network();
+                Place {
+                    icon: if network {
+                        icons::NETWORK
+                    } else {
+                        icons::HARD_DRIVE
+                    },
+                    name: v
+                        .path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| v.path.to_string_lossy().into_owned()),
+                    ejectable: !network && manta_vfs::volumes::is_ejectable(&v.path),
+                    path: v.path,
+                    network,
+                    image: None,
+                }
+            })
+            .collect();
+        vols.sort_by(|a, b| a.name.cmp(&b.name));
+        devices.extend(vols);
+    }
+    #[cfg(target_os = "macos")]
     let network: Vec<PathBuf> = manta_vfs::volumes::network_volumes()
         .into_iter()
         .map(|v| v.path)
         .collect();
+    #[cfg(target_os = "macos")]
     if let Ok(rd) = std::fs::read_dir(VOLUMES_DIR) {
         let mut vols: Vec<Place> = rd
             .filter_map(Result::ok)

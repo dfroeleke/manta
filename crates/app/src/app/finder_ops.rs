@@ -369,10 +369,17 @@ impl MantaApp {
         {
             let ctx = ctx.clone();
             std::thread::spawn(move || {
+                // Programs are app bundles in /Applications on the Mac
+                // and desktop entries elsewhere.
+                let (folder, kind) = if cfg!(target_os = "macos") {
+                    ("/Applications", "app")
+                } else {
+                    ("/usr/share/applications", "desktop")
+                };
                 let dialog = rfd::AsyncFileDialog::new()
                     .set_title(t!("pane.open_with.choose"))
-                    .set_directory("/Applications")
-                    .add_filter(t!("pane.open_with.filter"), &["app"]);
+                    .set_directory(folder)
+                    .add_filter(t!("pane.open_with.filter"), &[kind]);
                 let picked = crate::settings::block_on(dialog.pick_file());
                 let _ = tx.send(picked.map(|h| h.path().to_path_buf()));
                 ctx.request_repaint();
