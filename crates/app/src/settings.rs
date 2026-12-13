@@ -2198,7 +2198,10 @@ fn cloud_section(
         "16-einstellungen.md#cloud",
     );
     setting_card(ui, |ui| {
-        if c.drive_accounts.is_empty() {
+        // Google Drive for desktop exists for macOS only; elsewhere the
+        // connection through Google's API (below) is the way.
+        if c.drive_accounts.is_empty() && cfg!(not(target_os = "macos")) {
+        } else if c.drive_accounts.is_empty() {
             setting_row_w(
                 ui,
                 t!("settings.cloud.gdrive"),

@@ -20,6 +20,21 @@ pub struct PreparedApp {
     _dir: tempfile::TempDir,
 }
 
+impl PreparedApp {
+    /// A verified AppImage (outside macOS the app is that one file; see
+    /// [`crate::linux`]). `app_path` is the file, the temp folder is empty.
+    #[cfg(not(target_os = "macos"))]
+    pub(crate) fn appimage(app_path: PathBuf, version: Version, app_id: &str) -> Result<Self> {
+        Ok(PreparedApp {
+            app_path,
+            version,
+            bundle_id: app_id.to_string(),
+            signing: Signing::Unsigned,
+            _dir: tempfile::tempdir().map_err(|e| UpdateError::io("temp folder", e))?,
+        })
+    }
+}
+
 /// What [`prepare_with`] checks the new app against.
 #[derive(Clone, Debug)]
 pub struct PrepareOptions {

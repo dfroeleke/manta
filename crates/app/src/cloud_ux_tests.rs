@@ -176,6 +176,12 @@ fn section_hidden_without_providers_and_rescanned() {
 }
 
 #[test]
+// Linux port: the hint is about Google Drive for desktop, a macOS program
+// (docs/linux-port.md, E59).
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "the Google Drive for desktop hint is shown on macOS only"
+)]
 fn google_drive_hint_explains_and_can_be_dismissed() {
     let fx = fixture();
     let ch = CloudHome::new(false);

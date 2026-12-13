@@ -19,6 +19,8 @@ pub mod download;
 pub mod error;
 pub mod install;
 pub mod keys;
+#[cfg(not(target_os = "macos"))]
+pub mod linux;
 pub mod manifest;
 pub mod prepare;
 pub mod schedule;

@@ -7892,7 +7892,11 @@ impl MantaApp {
                     &self.devices,
                     trash.as_ref(),
                     &self.cloud.locations,
-                    !self.prefs.gdrive_hint_dismissed && !self.cloud.has_google_drive(),
+                    // The hint is about Google Drive for desktop, which
+                    // exists for macOS only.
+                    cfg!(target_os = "macos")
+                        && !self.prefs.gdrive_hint_dismissed
+                        && !self.cloud.has_google_drive(),
                     &connections,
                     &current,
                     Some(&self.thumbs),

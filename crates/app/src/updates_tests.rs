@@ -447,18 +447,38 @@ fn blocker_keeps_install_off_and_says_what_to_do() {
     assert!(!u.can_install());
     u.install();
     assert_eq!(fake.calls(), ["check()"], "no download from a disk image");
-    let (title, fix) = with_locale(Locale::De, || {
-        crate::update_window::blocker_text(&LocationProblem::ReadOnlyVolume)
-    });
-    assert_eq!(title, "Manta läuft von einem Disk-Image");
-    assert!(
-        fix.starts_with("Ziehe Manta zuerst in den Programme-Ordner"),
-        "{fix}"
-    );
-    let (_, fix) = with_locale(Locale::En, || {
-        crate::update_window::blocker_text(&LocationProblem::Translocated)
-    });
-    assert!(fix.contains("Applications folder"), "{fix}");
+    // Outside macOS the app is an AppImage: other reasons, other advice.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let (title, fix) = with_locale(Locale::De, || {
+            crate::update_window::blocker_text(&LocationProblem::ReadOnlyVolume)
+        });
+        assert_eq!(title, "Der Ordner des AppImage ist nicht beschreibbar");
+        assert!(fix.contains("~/Applications"), "{fix}");
+        let (title, fix) = with_locale(Locale::En, || {
+            crate::update_window::blocker_text(&LocationProblem::NotBundled)
+        });
+        assert_eq!(title, "Manta doesn't run as an AppImage");
+        assert!(
+            fix.starts_with("Updates replace the AppImage file"),
+            "{fix}"
+        );
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let (title, fix) = with_locale(Locale::De, || {
+            crate::update_window::blocker_text(&LocationProblem::ReadOnlyVolume)
+        });
+        assert_eq!(title, "Manta läuft von einem Disk-Image");
+        assert!(
+            fix.starts_with("Ziehe Manta zuerst in den Programme-Ordner"),
+            "{fix}"
+        );
+        let (_, fix) = with_locale(Locale::En, || {
+            crate::update_window::blocker_text(&LocationProblem::Translocated)
+        });
+        assert!(fix.contains("Applications folder"), "{fix}");
+    }
 }
 
 #[test]

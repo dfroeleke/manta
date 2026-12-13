@@ -129,4 +129,10 @@ pub const ENTRIES: Translations = &[
         "此版本构建时未包含更新地址。请从网站下载新版本。",
     ),
     ("update.disabled.invalid", "其更新设置无效：{error}"),
+    ("update.installing.plain", "正在安装…"),
+    ("update.disabled.no_feed.linux", "尚未设置更新源。Linux 版 Manta 没有自带的更新源：如需更新，请在 ~/.config/Manta/update-feed.json 中填写你自己的更新源。"),
+    ("update.blocker.appimage", "Manta 不是以 AppImage 方式运行"),
+    ("update.blocker.appimage.fix", "更新会替换 AppImage 文件。请从 AppImage 启动 Manta；开发版本或解包后的副本无法自行更新。"),
+    ("update.blocker.folder", "AppImage 所在的文件夹不可写"),
+    ("update.blocker.folder.fix", "请将 AppImage 移到你自己的文件夹（例如 ~/Applications）并从那里启动，之后它就能自行更新。"),
 ];

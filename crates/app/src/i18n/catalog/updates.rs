@@ -75,4 +75,10 @@ pub const ENTRIES: Entries = &[
     ("update.disabled.no_key", "It was built without the update signing key, so it can't verify updates. Download new versions from the website.", "Er wurde ohne den Signaturschlüssel für Updates erstellt und kann Updates daher nicht prüfen. Lade neue Versionen von der Website."),
     ("update.disabled.no_feed", "It was built without an update address. Download new versions from the website.", "Er wurde ohne Update-Adresse erstellt. Lade neue Versionen von der Website."),
     ("update.disabled.invalid", "Its update settings are invalid: {error}", "Seine Update-Einstellungen sind ungültig: {error}"),
+    ("update.installing.plain", "Installing …", "Wird installiert …"),
+    ("update.disabled.no_feed.linux", "No update feed is set up. Manta for Linux has no feed of its own: to get updates, name yours in ~/.config/Manta/update-feed.json.", "Es ist kein Update-Feed eingerichtet. Manta für Linux hat keinen eigenen: Für Updates trägst du deinen in ~/.config/Manta/update-feed.json ein."),
+    ("update.blocker.appimage", "Manta doesn't run as an AppImage", "Manta läuft nicht als AppImage"),
+    ("update.blocker.appimage.fix", "Updates replace the AppImage file. Start Manta from its AppImage; a development build or an unpacked copy can't update itself.", "Updates tauschen die AppImage-Datei aus. Starte Manta aus seinem AppImage; ein Entwickler-Build oder eine entpackte Kopie kann sich nicht selbst aktualisieren."),
+    ("update.blocker.folder", "The AppImage's folder can't be written to", "Der Ordner des AppImage ist nicht beschreibbar"),
+    ("update.blocker.folder.fix", "Move the AppImage to a folder of yours, such as ~/Applications, and start it from there; then it can update itself.", "Bewege das AppImage in einen eigenen Ordner, etwa ~/Applications, und starte es von dort. Dann kann es sich selbst aktualisieren."),
 ];
