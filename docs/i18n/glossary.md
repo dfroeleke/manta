@@ -50,6 +50,7 @@ Short UI terms only (menus, commands, buttons, settings labels, dialog titles, s
 | `cmd.move_to_trash` | Move to Trash | In den Papierkorb legen | 移到废纸篓 | Trasladar a la papelera | Placer dans la corbeille | Sposta nel Cestino | Переместить в Корзину |
 | `cmd.delete_permanently` | Delete Immediately… | Sofort löschen … | 立即删除… | Eliminar inmediatamente… | Supprimer immédiatement… | Elimina immediatamente… | Удалить немедленно… |
 | `cmd.empty_trash` | Empty Trash… | Papierkorb entleeren … | 清倒废纸篓… | Vaciar papelera… | Vider la corbeille… | Svuota il Cestino… | Очистить Корзину… |
+| `cmd.put_back` | Put Back | Zurücklegen | 放回原处 | Sacar de la papelera | Remettre | Rimetti | Вернуть |
 | `cmd.undo` | Undo | Widerrufen | 撤销 | Deshacer | Annuler | Annulla | Отменить |
 | `cmd.redo` | Redo | Wiederholen | 重做 | Rehacer | Rétablir | Ripeti | Повторить |
 | `cmd.select_all` | Select All | Alles auswählen | 全选 | Seleccionar todo | Tout sélectionner | Seleziona tutto | Выбрать все |

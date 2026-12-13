@@ -110,6 +110,77 @@ impl MantaApp {
         !paths.is_empty() && paths.iter().all(|p| self.in_trash(fs, p))
     }
 
+    /// "Put Back" applies: the active pane's selection is in the Trash and
+    /// the Trash knows where its first item came from.
+    pub(super) fn can_put_back(&self) -> bool {
+        let tab = self.pane(self.active).tab();
+        let fs = &tab.loc.fs;
+        let paths: Vec<VfsPath> = tab.selected_entries().into_iter().map(|e| e.path).collect();
+        self.all_in_trash(fs, &paths)
+            && paths
+                .first()
+                .and_then(|p| fs.local_path(p))
+                .is_some_and(|p| self.trasher.original_path(&p).is_some())
+    }
+
+    /// Move the selected items of the Trash back to where they were
+    /// (their folder is made again if it is gone). Nothing is replaced:
+    /// an item whose place is taken stays in the Trash.
+    pub(super) fn put_back_selected(&mut self, side: Side) {
+        let tab = self.pane(side).tab();
+        let fs = tab.loc.fs.clone();
+        let shown = tab.loc.path.clone();
+        let items: Vec<PathBuf> = tab
+            .selected_entries()
+            .into_iter()
+            .filter_map(|e| fs.local_path(&e.path))
+            .collect();
+        let name_of = |p: &Path| {
+            p.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        };
+        let mut back: Vec<PathBuf> = Vec::new();
+        let mut failed: Option<(PathBuf, String)> = None;
+        for item in items {
+            let Some(home) = self.trasher.original_path(&item) else {
+                failed.get_or_insert((item, t!("error.put_back.unknown").to_string()));
+                continue;
+            };
+            if home.symlink_metadata().is_ok() {
+                let taken = t!("error.put_back.exists", path = home.display());
+                failed.get_or_insert((item, taken));
+                continue;
+            }
+            if let Some(parent) = home.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            match self.trasher.put_back(&item, &home) {
+                Ok(()) => back.push(home),
+                Err(e) => {
+                    failed.get_or_insert((item, e));
+                }
+            }
+        }
+        self.trash.stale();
+        self.refresh_matching(&fs, &shown);
+        let local = self.local.clone();
+        for home in &back {
+            if let Some(parent) = home.parent() {
+                self.refresh_matching(&local, &VfsPath::new(&parent.to_string_lossy()));
+            }
+        }
+        match (failed, back.as_slice()) {
+            (Some((item, why)), _) => {
+                self.set_error_detail(t!("error.put_back.single", name = name_of(&item)), why);
+            }
+            (None, [one]) => {
+                self.set_success(t!("status.put_back.single", name = name_of(one)));
+            }
+            (None, many) => self.set_success(t!("status.put_back", count = many.len())),
+        }
+    }
+
     /// Items dragged from a pane onto the Trash: local ones go to the Trash
     /// like ⌘⌫ (no question); servers, containers and cloud APIs have no
     /// Trash, so their items are deleted permanently after asking. One pane

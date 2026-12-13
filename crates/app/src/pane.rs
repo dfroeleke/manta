@@ -124,6 +124,11 @@ fn folder_label(conn: Option<u64>, archive: bool, path: &VfsPath) -> Option<Stri
     if dirs::home_dir().is_some_and(|h| p == h.join(".Trash")) {
         return Some(t!("sidebar.trash").to_string());
     }
+    // The freedesktop Trash keeps its items in `Trash/files`.
+    #[cfg(not(target_os = "macos"))]
+    if dirs::data_dir().is_some_and(|d| p == d.join("Trash/files")) {
+        return Some(t!("sidebar.trash").to_string());
+    }
     manta_vfs::icloud::folder_label(p)
 }
 
@@ -3494,6 +3499,8 @@ pub(crate) struct MenuCtx {
     single: bool,
     /// Items can go to the Trash (local, writable).
     trash: bool,
+    /// In the Trash, where it records the items' origins: "Put Back".
+    put_back: bool,
     /// "Download Now" / "Remove Download" (cloud folders).
     cloud: crate::cloud::MenuOffer,
     /// The Tags submenu (items on this Mac).
@@ -3545,6 +3552,8 @@ impl MenuCtx {
             // In the Trash itself: "Delete Immediately…".
             trash: (crate::app::can_trash(&tab.loc.fs) || tab.loc.archive.is_some())
                 && !crate::app::shows_trash(ctx, &tab.loc),
+            // macOS keeps the origins to Finder.
+            put_back: cfg!(not(target_os = "macos")) && crate::app::shows_trash(ctx, &tab.loc),
             cloud: match tab.cloud.as_deref() {
                 Some(states) => crate::cloud::menu_offer(
                     Some(states),
@@ -3937,6 +3946,9 @@ pub(crate) fn context_menu(
         }
     }
     ui.separator();
+    if m.put_back {
+        menu_item_ro(ui, Cmd::PutBack, false, actions, Action::PutBack(side));
+    }
     // Local items go to the Trash; servers have none (permanent, asks).
     if m.trash {
         menu_item_ro(

@@ -29,6 +29,8 @@ pub enum Cmd {
     MoveToTrash,
     /// ⌥⌘⌫: delete permanently after asking.
     DeletePermanently,
+    /// Move the selected items in the Trash back to where they were.
+    PutBack,
     /// ⇧⌘⌫: delete everything in the Trash after asking (Finder).
     EmptyTrash,
     /// ⌘Z: revert the last file operation (Trash, rename, new item).
@@ -110,6 +112,7 @@ pub const ALL: &[Cmd] = &[
     Cmd::NewFile,
     Cmd::MoveToTrash,
     Cmd::DeletePermanently,
+    Cmd::PutBack,
     Cmd::EmptyTrash,
     Cmd::Undo,
     Cmd::Redo,
@@ -187,6 +190,7 @@ impl Cmd {
             Cmd::NewFile => t!("cmd.new_file"),
             Cmd::MoveToTrash => t!("cmd.move_to_trash"),
             Cmd::DeletePermanently => t!("cmd.delete_permanently"),
+            Cmd::PutBack => t!("cmd.put_back"),
             Cmd::EmptyTrash => t!("cmd.empty_trash"),
             Cmd::Undo => t!("cmd.undo"),
             Cmd::Redo => t!("cmd.redo"),
@@ -259,6 +263,7 @@ impl Cmd {
             Cmd::NewFile => "⌥⌘N",
             Cmd::MoveToTrash => "⌘⌫",
             Cmd::DeletePermanently => "⌥⌘⌫",
+            Cmd::PutBack => "",
             Cmd::EmptyTrash => "⇧⌘⌫",
             Cmd::Undo => "⌘Z",
             Cmd::Redo => "⇧⌘Z",
@@ -325,6 +330,7 @@ impl Cmd {
             Cmd::NewFile => i::FILE_PLUS,
             Cmd::MoveToTrash => i::TRASH,
             Cmd::DeletePermanently => i::TRASH,
+            Cmd::PutBack => i::ARROW_COUNTER_CLOCKWISE,
             Cmd::EmptyTrash => i::TRASH,
             Cmd::Undo => i::ARROW_COUNTER_CLOCKWISE,
             Cmd::Redo => i::ARROW_CLOCKWISE,
@@ -395,6 +401,7 @@ impl Cmd {
             | Cmd::NewFile
             | Cmd::MoveToTrash
             | Cmd::DeletePermanently
+            | Cmd::PutBack
             | Cmd::EmptyTrash
             | Cmd::Undo
             | Cmd::Redo
@@ -459,6 +466,7 @@ impl Cmd {
             Cmd::NewFile => t!("cmd.kw.new_file"),
             Cmd::MoveToTrash => t!("cmd.kw.move_to_trash"),
             Cmd::DeletePermanently => t!("cmd.kw.delete_permanently"),
+            Cmd::PutBack => t!("cmd.kw.put_back"),
             Cmd::EmptyTrash => t!("cmd.kw.empty_trash"),
             Cmd::Undo => t!("cmd.kw.undo"),
             Cmd::Redo => t!("cmd.kw.redo"),

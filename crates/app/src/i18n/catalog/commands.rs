@@ -42,6 +42,7 @@ pub const ENTRIES: Entries = &[
         "Sofort löschen …",
     ),
     ("cmd.empty_trash", "Empty Trash…", "Papierkorb entleeren …"),
+    ("cmd.put_back", "Put Back", "Zurücklegen"),
     ("cmd.undo", "Undo", "Widerrufen"),
     ("cmd.redo", "Redo", "Wiederholen"),
     ("cmd.select_all", "Select All", "Alles auswählen"),
@@ -329,6 +330,11 @@ pub const ENTRIES: Entries = &[
         "cmd.kw.open_shell_in_container",
         "docker kubectl kubernetes pod exec terminal sh bash",
         "docker kubectl kubernetes pod exec terminal sh bash",
+    ),
+    (
+        "cmd.kw.put_back",
+        "restore undelete trash recover",
+        "restore undelete trash recover wiederherstellen papierkorb zurück",
     ),
     (
         "cmd.kw.appearance",

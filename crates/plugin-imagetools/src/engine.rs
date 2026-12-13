@@ -803,7 +803,26 @@ fn temp_for(out: &Path) -> PathBuf {
     out.with_file_name(format!(".{stem}.rl-{}{ext}", std::process::id()))
 }
 
+/// Move `path` to the desktop's Trash with `gio trash`; true if it worked.
+#[cfg(not(target_os = "macos"))]
+fn move_to_trash(path: &Path) -> bool {
+    let ok = std::process::Command::new("gio")
+        .arg("trash")
+        .arg("--")
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        log::info!("image tools: couldn't move {} to the Trash", path.display());
+    }
+    ok
+}
+
 /// Move `path` into ~/.Trash (same volume only); true if it worked.
+#[cfg(target_os = "macos")]
 fn move_to_trash(path: &Path) -> bool {
     let Some(trash) = dirs_home().map(|h| h.join(".Trash")) else {
         return false;
@@ -824,6 +843,7 @@ fn move_to_trash(path: &Path) -> bool {
     false
 }
 
+#[cfg(target_os = "macos")]
 fn dirs_home() -> Option<PathBuf> {
     std::env::var_os("HOME").map(PathBuf::from)
 }

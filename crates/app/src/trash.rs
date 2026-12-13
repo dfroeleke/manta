@@ -43,6 +43,16 @@ pub trait Trasher: Send + Sync {
     fn put_back(&self, from: &Path, to: &Path) -> Result<(), String> {
         std::fs::rename(from, to).map_err(|e| e.to_string())
     }
+
+    /// Where `item` (in the Trash) was before, if this Trash records it
+    /// ("Put Back"). `None`: it doesn't (macOS keeps that to Finder).
+    fn original_path(&self, _item: &Path) -> Option<PathBuf> {
+        None
+    }
+
+    /// Clean up after items left the Trash other than by [`Self::put_back`]
+    /// (emptied, deleted one by one).
+    fn tidy(&self) {}
 }
 
 pub type SharedTrasher = Arc<dyn Trasher>;
@@ -159,8 +169,19 @@ impl Trasher for SystemTrash {
     }
 }
 
+#[cfg(target_os = "macos")]
 pub fn system() -> SharedTrasher {
     Arc::new(SystemTrash)
+}
+
+/// The freedesktop Trash (see [`crate::trash_xdg`]); without a data folder
+/// there is none.
+#[cfg(not(target_os = "macos"))]
+pub fn system() -> SharedTrasher {
+    match crate::trash_xdg::XdgTrash::system() {
+        Some(t) => Arc::new(t),
+        None => Arc::new(SystemTrash),
+    }
 }
 
 /// Outcome of trashing several items on a worker thread.
@@ -391,7 +412,9 @@ pub fn empty_dir(dir: &Path) -> Result<EmptyOutcome, String> {
 pub fn empty(trasher: &dyn Trasher) -> Result<EmptyOutcome, String> {
     let dir = trasher.dir().ok_or("no Trash")?;
     if probe(&dir).readable {
-        empty_dir(&dir)
+        let out = empty_dir(&dir);
+        trasher.tidy();
+        out
     } else {
         trasher.empty_with_finder()?;
         Ok(EmptyOutcome {

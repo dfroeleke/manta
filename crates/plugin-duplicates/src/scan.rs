@@ -754,6 +754,15 @@ pub fn trash_argv(
             .chain(paths)
             .collect();
     }
+    // No Finder elsewhere: `gio trash` puts items into the desktop's
+    // Trash (the freedesktop one, with "Restore" in the file manager).
+    if cfg!(not(target_os = "macos")) {
+        let gio = which("gio").map_or("gio".to_string(), |p| p.to_string_lossy().into_owned());
+        return [gio, "trash".to_string()]
+            .into_iter()
+            .chain(paths)
+            .collect();
+    }
     OSASCRIPT
         .iter()
         .map(|s| s.to_string())
@@ -1246,6 +1255,15 @@ mod tests {
             vec!["/usr/bin/trash", "/a b/c.txt", "/d.txt"]
         );
         let argv = trash_argv(&Settings::default(), &paths, |_| None);
+        assert_eq!(
+            &argv[argv.len() - 2..],
+            ["/a b/c.txt", "/d.txt"],
+            "paths go in as arguments, never into the script"
+        );
+        if cfg!(not(target_os = "macos")) {
+            assert_eq!(&argv[..2], ["gio", "trash"]);
+            return;
+        }
         assert_eq!(argv[0], "osascript");
         assert_eq!(
             &argv[argv.len() - 2..],

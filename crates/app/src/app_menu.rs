@@ -214,6 +214,7 @@ pub fn command_menus() -> Vec<MenuDef> {
                 None,
                 c(MoveToTrash),
                 c(DeletePermanently),
+                c(PutBack),
                 c(EmptyTrash),
             ],
         ),

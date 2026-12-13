@@ -54,6 +54,8 @@ mod toasts;
 mod transfer_pill;
 mod transfers;
 mod trash;
+#[cfg(not(target_os = "macos"))]
+mod trash_xdg;
 mod undo;
 mod update_window;
 mod updates;

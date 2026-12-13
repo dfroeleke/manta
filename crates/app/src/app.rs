@@ -154,6 +154,7 @@ pub enum Action {
     Delete(Side),
     /// ⌥⌘⌫: delete permanently (asks).
     DeletePermanently(Side),
+    PutBack(Side),
     /// Items dragged from pane `from` onto the sidebar's Trash: local ones
     /// go to the Trash, server items are deleted permanently after asking.
     DropOnTrash {
@@ -2891,6 +2892,7 @@ impl MantaApp {
                     }));
                 }
             }
+            Action::PutBack(side) => self.put_back_selected(side),
             Action::DropOnTrash { from, fs, paths } => self.drop_on_trash(from, fs, paths),
             Action::TrashExternal(paths) => self.trash_external(paths),
             Action::EmptyTrash => self.ask_empty_trash(),
@@ -3548,6 +3550,7 @@ impl MantaApp {
             Cmd::NewFile => Action::NewFile(side),
             Cmd::MoveToTrash => Action::Delete(side),
             Cmd::DeletePermanently => Action::DeletePermanently(side),
+            Cmd::PutBack => Action::PutBack(side),
             Cmd::EmptyTrash => Action::EmptyTrash,
             Cmd::Undo => Action::Undo,
             Cmd::Redo => Action::Redo,
@@ -3652,6 +3655,7 @@ impl MantaApp {
             Cmd::PasteItems => !ro,
             Cmd::MoveToOther | Cmd::MoveToTrash | Cmd::DeletePermanently => has_sel && !ro,
             Cmd::EmptyTrash => self.trash.dir.is_some() && self.trash.status.full() != Some(false),
+            Cmd::PutBack => has_sel && self.can_put_back(),
             Cmd::Undo => self.history.can_undo(),
             Cmd::Redo => self.history.can_redo(),
             Cmd::NewFolder | Cmd::NewFile => !ro,

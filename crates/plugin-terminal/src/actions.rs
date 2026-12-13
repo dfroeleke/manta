@@ -315,11 +315,19 @@ pub fn command(a: &FileAction, ctx: ShellCtx) -> String {
             }
         },
         // Only local items go to the Trash; shown as the move it is.
+        #[cfg(target_os = "macos")]
         FileActionKind::Trash => {
             let (mut raws, mut args) = source_args(a, &src, ctx);
             raws.push("~/.Trash/".into());
             args.push("~/.Trash/".into());
             join("mv", &raws, &args)
+        }
+        // Elsewhere the Trash is more than a folder (an info file per
+        // item); the command that does the same is `gio trash`.
+        #[cfg(not(target_os = "macos"))]
+        FileActionKind::Trash => {
+            let (raws, args) = source_args(a, &src, ctx);
+            join("gio trash", &raws, &args)
         }
         FileActionKind::Rename if a.renames.len() > 1 => {
             // Batch rename: one `mv` per pair (at most MAX_LISTED).
@@ -1510,9 +1518,15 @@ mod tests {
     #[test]
     fn trash_is_shown_as_a_move_to_the_trash() {
         let a = act(FileActionKind::Trash, &["/work/a", "/work/b c"], None);
+        #[cfg(target_os = "macos")]
         assert_eq!(cmd_in(&a, "/work"), "mv 'a' 'b c' ~/.Trash/");
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(cmd_in(&a, "/work"), "gio trash 'a' 'b c'");
         let a = act(FileActionKind::Trash, &["/work/-x"], None);
+        #[cfg(target_os = "macos")]
         assert_eq!(cmd_in(&a, "/work"), "mv -- '-x' ~/.Trash/");
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(cmd_in(&a, "/work"), "gio trash -- '-x'");
         assert!(short_label(&a).contains("-x"));
     }
 
