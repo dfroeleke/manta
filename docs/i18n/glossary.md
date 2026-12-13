@@ -15,6 +15,8 @@ Short UI terms only (menus, commands, buttons, settings labels, dialog titles, s
 | `appearance.system` | Auto | Automatisch | 自动 | Automático | Automatique | Automatico | Авто |
 | `appearance.light` | Light | Hell | 浅色 | Claro | Clair | Chiaro | Светлое |
 | `appearance.dark` | Dark | Dunkel | 深色 | Oscuro | Sombre | Scuro | Темное |
+| `symbol_style.standard` | Standard | Standard | 标准 | Estándar | Standard | Standard | Стандартный |
+| `symbol_style.apple` | Apple | Apple | Apple | Apple | Apple | Apple | Apple |
 | `accent.blue` | Blue | Blau | 蓝色 | Azul | Bleu | Blu | Синий |
 | `accent.purple` | Purple | Lila | 紫色 | Morado | Violet | Viola | Фиолетовый |
 | `accent.pink` | Pink | Rosa | 粉色 | Rosa | Rose | Rosa | Розовый |
@@ -79,6 +81,8 @@ Short UI terms only (menus, commands, buttons, settings labels, dialog titles, s
 | `cmd.appearance_light` | Appearance: Light | Erscheinungsbild: Hell | 外观：浅色 | Apariencia: Claro | Apparence : Clair | Aspetto: Chiaro | Оформление: светлое |
 | `cmd.appearance_dark` | Appearance: Dark | Erscheinungsbild: Dunkel | 外观：深色 | Apariencia: Oscuro | Apparence : Sombre | Aspetto: Scuro | Оформление: темное |
 | `cmd.appearance_system` | Appearance: Auto (System) | Erscheinungsbild: Automatisch (System) | 外观：自动（系统） | Apariencia: Automático (sistema) | Apparence : Automatique (Système) | Aspetto: Automatico (Sistema) | Оформление: авто (системное) |
+| `cmd.symbol_style_standard` | Symbol Style: Standard | Symbolstil: Standard | 符号样式：标准 | Estilo de símbolos: Estándar | Style des symboles : Standard | Stile dei simboli: Standard | Стиль символов: стандартный |
+| `cmd.symbol_style_apple` | Symbol Style: Apple | Symbolstil: Apple | 符号样式：Apple | Estilo de símbolos: Apple | Style des symboles : Apple | Stile dei simboli: Apple | Стиль символов: Apple |
 | `cmd.shortcut.space` | Space | Leertaste | 空格键 | Espacio | Espace | Spazio | Пробел |
 | `cmd.cat.navigate` | Navigate | Navigieren | 导航 | Navegar | Navigation | Naviga | Навигация |
 | `cmd.cat.file` | File | Ablage | 文件 | Archivo | Fichier | File | Файл |
@@ -699,6 +703,7 @@ Short UI terms only (menus, commands, buttons, settings labels, dialog titles, s
 | `settings.plugins` | Plugins | Plugins | 插件 | Plugins | Plug-ins | Plug-in | Плагины |
 | `settings.section.appearance` | Appearance | Erscheinungsbild | 外观 | Apariencia | Apparence | Aspetto | Оформление |
 | `settings.appearance` | Appearance | Erscheinungsbild | 外观 | Apariencia | Apparence | Aspetto | Оформление |
+| `settings.symbol_style` | Symbol style | Symbolstil | 符号样式 | Estilo de símbolos | Style des symboles | Stile dei simboli | Стиль символов |
 | `settings.accent` | Accent colour | Akzentfarbe | 强调色 | Color de acentuación | Couleur d’accentuation | Colore di accento | Цвет акцента |
 | `settings.section.language` | Language | Sprache | 语言 | Idioma | Langue | Lingua | Язык |
 | `settings.language` | Language | Sprache | 语言 | Idioma | Langue | Lingua | Язык |

@@ -1901,6 +1901,22 @@ fn general_ui(
         ui.add_space(space::SM);
         setting_row_w(
             ui,
+            t!("settings.symbol_style"),
+            t!("settings.symbol_style.note"),
+            250.0,
+            |ui| {
+                use manta_plugin::symbol_style::SymbolStyle;
+                let options: Vec<(SymbolStyle, &str)> = SymbolStyle::ALL
+                    .iter()
+                    .map(|&s| (s, crate::i18n::tr(s.key())))
+                    .collect();
+                changed |=
+                    widgets::segmented(ui, "symbol_style", &mut prefs.symbol_style, &options);
+            },
+        );
+        ui.add_space(space::SM);
+        setting_row_w(
+            ui,
             t!("settings.accent"),
             &t!(
                 "settings.accent.note",

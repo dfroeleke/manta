@@ -53,6 +53,8 @@ pub const ENTRIES: Translations = &[
     ("cmd.appearance_light", "Apariencia: Claro"),
     ("cmd.appearance_dark", "Apariencia: Oscuro"),
     ("cmd.appearance_system", "Apariencia: Automático (sistema)"),
+    ("cmd.symbol_style_standard", "Estilo de símbolos: Estándar"),
+    ("cmd.symbol_style_apple", "Estilo de símbolos: Apple"),
     ("cmd.shortcut.space", "Espacio"),
     ("cmd.cat.navigate", "Navegar"),
     ("cmd.cat.file", "Archivo"),
@@ -107,4 +109,5 @@ pub const ENTRIES: Translations = &[
     ("cmd.kw.open_with_app", "launch default application finder abrir app aplicación predeterminada"),
     ("cmd.kw.open_shell_in_container", "docker kubectl kubernetes pod exec terminal sh bash contenedor"),
     ("cmd.kw.appearance", "theme dark light mode night day tema oscuro claro modo noche día apariencia"),
+    ("cmd.kw.symbol_style", "symbols icons keys shortcuts apple mac ctrl command linux símbolos iconos teclas atajos"),
 ];

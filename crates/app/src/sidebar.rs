@@ -122,6 +122,8 @@ fn place_label(name: &str) -> &str {
         "Documents" => t!("sidebar.place.documents"),
         "Downloads" => t!("sidebar.place.downloads"),
         "Applications" => t!("sidebar.place.applications"),
+        // "File System" (translated) in the Standard symbol style.
+        "Macintosh HD" => manta_plugin::symbol_style::static_text("Macintosh HD"),
         _ => name,
     }
 }

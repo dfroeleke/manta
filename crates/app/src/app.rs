@@ -264,6 +264,7 @@ pub enum Action {
     ToggleDefaultViewer,
     /// Settings → General → Appearance, from the command palette.
     SetAppearance(crate::theme::Appearance),
+    SetSymbolStyle(manta_plugin::symbol_style::SymbolStyle),
     /// Run `plugin_id:command_id` on the active pane.
     RunPluginCommand(String),
     /// A click on a plugin's status bar item (plugin id, its action).
@@ -854,6 +855,10 @@ impl MantaApp {
             ctx.set_theme(prefs.appearance.preference());
         }
         crate::i18n::set_locale(prefs.language.resolve());
+        // Tests keep the catalog's own (Apple) texts unless they ask.
+        if !cfg!(test) {
+            manta_plugin::symbol_style::set(prefs.symbol_style);
+        }
         let locale = prefs.language.resolve();
         if locale == crate::i18n::Locale::Zh {
             // The fonts were set up before the language was known.
@@ -3149,6 +3154,11 @@ impl MantaApp {
                 self.prefs.appearance = a;
                 self.prefs_changed(ctx, before);
             }
+            Action::SetSymbolStyle(s) => {
+                let before = self.prefs.clone();
+                self.prefs.symbol_style = s;
+                self.prefs_changed(ctx, before);
+            }
             Action::ShowLogFile => match crate::logging::reveal_log_file() {
                 Ok(path) => log::info!("Revealed log file {}", path.display()),
                 Err(e) => self.set_error_detail(t!("error.show_log"), e),
@@ -3571,6 +3581,12 @@ impl MantaApp {
             Cmd::AppearanceLight => Action::SetAppearance(crate::theme::Appearance::Light),
             Cmd::AppearanceDark => Action::SetAppearance(crate::theme::Appearance::Dark),
             Cmd::AppearanceSystem => Action::SetAppearance(crate::theme::Appearance::System),
+            Cmd::SymbolStyleStandard => {
+                Action::SetSymbolStyle(manta_plugin::symbol_style::SymbolStyle::Standard)
+            }
+            Cmd::SymbolStyleApple => {
+                Action::SetSymbolStyle(manta_plugin::symbol_style::SymbolStyle::Apple)
+            }
             Cmd::Compress => Action::Compress(side),
             Cmd::ExtractHere => Action::ExtractHere(side),
             Cmd::OpenWithApp => Action::OpenWithApp(side),
@@ -5309,7 +5325,9 @@ impl MantaApp {
                 id: PaletteId::Plugin(c.full_id.clone()),
                 label: c.spec.title.clone(),
                 category: c.plugin_name.clone(),
-                shortcut: c.spec.shortcut.clone().unwrap_or_default(),
+                shortcut: manta_plugin::symbol_style::text_owned(
+                    c.spec.shortcut.clone().unwrap_or_default(),
+                ),
                 icon: icons::PUZZLE_PIECE,
                 keywords: format!("plugin {}", c.plugin_id),
                 enabled: true,
@@ -5596,6 +5614,10 @@ impl MantaApp {
         }
         if self.prefs.language != before.language {
             self.apply_language(ctx);
+        }
+        // Not in tests: the style is process-wide and they run side by side.
+        if self.prefs.symbol_style != before.symbol_style && !cfg!(test) {
+            manta_plugin::symbol_style::set(self.prefs.symbol_style);
         }
         ctx.request_repaint();
         if let Some(path) = &self.prefs_path {
@@ -6440,7 +6462,14 @@ impl MantaApp {
                 actions.push(Action::SetView(side, mode));
             }
         }
-        if key(Modifiers::CTRL | Modifiers::COMMAND, Key::T) {
+        // ⌃⌘T on the Mac. Elsewhere ⌃ and ⌘ are the same key, so it is
+        // ⌥⌘B there (see `Cmd::shortcut_apple`).
+        let (favorite_mods, favorite_key) = if cfg!(target_os = "macos") {
+            (Modifiers::CTRL | Modifiers::COMMAND, Key::T)
+        } else {
+            (Modifiers::COMMAND | Modifiers::ALT, Key::B)
+        };
+        if key(favorite_mods, favorite_key) {
             actions.push(Action::AddCurrentToFavorites);
         }
         // ⌘T: new tab (Finder). ⇧⌘T, the old shortcut, still matches it.
@@ -7239,7 +7268,9 @@ impl MantaApp {
             .map(|c| crate::pane::ContextCmd {
                 id: c.full_id.clone(),
                 title: c.spec.title.clone(),
-                shortcut: c.spec.shortcut.clone().unwrap_or_default(),
+                shortcut: manta_plugin::symbol_style::text_owned(
+                    c.spec.shortcut.clone().unwrap_or_default(),
+                ),
                 plugin: c.plugin_name.clone(),
             })
             .collect();

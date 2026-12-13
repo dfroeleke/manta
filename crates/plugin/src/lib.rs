@@ -32,6 +32,7 @@ pub mod protocol;
 pub mod registry;
 pub mod sandbox;
 pub mod shortcut;
+pub mod symbol_style;
 
 /// A file pane. The window shows any number of panes (at least one) side by
 /// side; each has a stable id for as long as it exists.

@@ -129,6 +129,16 @@ pub const ENTRIES: Entries = &[
         "Appearance: Auto (System)",
         "Erscheinungsbild: Automatisch (System)",
     ),
+    (
+        "cmd.symbol_style_standard",
+        "Symbol Style: Standard",
+        "Symbolstil: Standard",
+    ),
+    (
+        "cmd.symbol_style_apple",
+        "Symbol Style: Apple",
+        "Symbolstil: Apple",
+    ),
     ("cmd.shortcut.space", "Space", "Leertaste"),
     // Categories
     ("cmd.cat.navigate", "Navigate", "Navigieren"),
@@ -324,5 +334,10 @@ pub const ENTRIES: Entries = &[
         "cmd.kw.appearance",
         "theme dark light mode night day",
         "theme dark light mode night day thema dunkel hell modus nacht tag",
+    ),
+    (
+        "cmd.kw.symbol_style",
+        "symbols icons keys shortcuts apple mac ctrl command linux",
+        "symbols icons keys shortcuts apple mac ctrl command linux symbole tasten kürzel strg",
     ),
 ];

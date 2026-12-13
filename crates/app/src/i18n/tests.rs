@@ -9,6 +9,8 @@ use super::*;
 /// English strings that are the same in German (names, acronyms, words
 /// German borrowed).
 const SAME_IN_GERMAN: &[&str] = &[
+    "Standard",
+    "Apple",
     "OK",
     "SFTP",
     "FTP",

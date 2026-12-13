@@ -81,6 +81,10 @@ pub enum Cmd {
     AppearanceLight,
     AppearanceDark,
     AppearanceSystem,
+    /// How shortcuts and platform terms are shown (see
+    /// `manta_plugin::symbol_style`).
+    SymbolStyleStandard,
+    SymbolStyleApple,
     /// The active pane's view (⌘1 – ⌘4).
     ViewIcons,
     ViewList,
@@ -141,6 +145,8 @@ pub const ALL: &[Cmd] = &[
     Cmd::AppearanceLight,
     Cmd::AppearanceDark,
     Cmd::AppearanceSystem,
+    Cmd::SymbolStyleStandard,
+    Cmd::SymbolStyleApple,
     Cmd::ViewIcons,
     Cmd::ViewList,
     Cmd::ViewColumns,
@@ -217,6 +223,8 @@ impl Cmd {
             Cmd::AppearanceLight => t!("cmd.appearance_light"),
             Cmd::AppearanceDark => t!("cmd.appearance_dark"),
             Cmd::AppearanceSystem => t!("cmd.appearance_system"),
+            Cmd::SymbolStyleStandard => t!("cmd.symbol_style_standard"),
+            Cmd::SymbolStyleApple => t!("cmd.symbol_style_apple"),
             Cmd::ViewIcons => t!("cmd.view_icons"),
             Cmd::ViewList => t!("cmd.view_list"),
             Cmd::ViewColumns => t!("cmd.view_columns"),
@@ -224,8 +232,15 @@ impl Cmd {
         }
     }
 
-    /// Shortcut as shown to the user (macOS glyphs).
+    /// Shortcut as shown to the user: the Mac's glyphs or key names,
+    /// whichever the symbol style asks for.
     pub fn shortcut(self) -> &'static str {
+        manta_plugin::symbol_style::static_text(self.shortcut_apple())
+    }
+
+    /// Shortcut in the Mac's glyphs, whatever the symbol style (the
+    /// menu bar parses these).
+    pub fn shortcut_apple(self) -> &'static str {
         match self {
             Cmd::Open => crate::icons::RETURN,
             Cmd::QuickLook => t!("cmd.shortcut.space"),
@@ -259,7 +274,12 @@ impl Cmd {
             Cmd::EditPath => "⌘L",
             Cmd::GoToPath => "⇧⌘G",
             Cmd::Filter => "⌘F",
+            #[cfg(target_os = "macos")]
             Cmd::AddToFavorites => "⌃⌘T",
+            // ⌃ and ⌘ are both Ctrl elsewhere: ⌃⌘T would be ⌘T, New Tab
+            // (⇧⌘T is its old shortcut, ⇧⌘B the Git panel). B as in bookmark.
+            #[cfg(not(target_os = "macos"))]
+            Cmd::AddToFavorites => "⌥⌘B",
             Cmd::Connect => "⌘K",
             Cmd::Transfers => "⌥⌘L",
             Cmd::CompareSync => "⇧⌘S",
@@ -278,6 +298,7 @@ impl Cmd {
             | Cmd::ReloadPlugins
             | Cmd::BrowsePlugins => "",
             Cmd::AppearanceLight | Cmd::AppearanceDark | Cmd::AppearanceSystem => "",
+            Cmd::SymbolStyleStandard | Cmd::SymbolStyleApple => "",
             Cmd::ViewIcons => "⌘1",
             Cmd::ViewList => "⌘2",
             Cmd::ViewColumns => "⌘3",
@@ -323,6 +344,13 @@ impl Cmd {
             Cmd::Connect => i::GLOBE,
             Cmd::Transfers => i::ARROWS_DOWN_UP,
             Cmd::CompareSync => i::ARROWS_LEFT_RIGHT,
+            // The ⌘ sign is the Mac's; elsewhere the palette is a search.
+            Cmd::CommandPalette
+                if manta_plugin::symbol_style::current()
+                    == manta_plugin::symbol_style::SymbolStyle::Standard =>
+            {
+                i::MAGNIFYING_GLASS
+            }
             Cmd::CommandPalette => i::COMMAND,
             Cmd::Settings => i::GEAR_SIX,
             Cmd::Help => i::QUESTION,
@@ -340,6 +368,8 @@ impl Cmd {
             Cmd::AppearanceLight => i::SUN,
             Cmd::AppearanceDark => i::MOON,
             Cmd::AppearanceSystem => i::CIRCLE_HALF,
+            Cmd::SymbolStyleStandard => i::KEYBOARD,
+            Cmd::SymbolStyleApple => i::COMMAND,
             Cmd::ViewIcons => i::SQUARES_FOUR,
             Cmd::ViewList => i::LIST,
             Cmd::ViewColumns => i::COLUMNS,
@@ -388,6 +418,8 @@ impl Cmd {
             | Cmd::AppearanceLight
             | Cmd::AppearanceDark
             | Cmd::AppearanceSystem
+            | Cmd::SymbolStyleStandard
+            | Cmd::SymbolStyleApple
             | Cmd::ViewIcons
             | Cmd::ViewList
             | Cmd::ViewColumns
@@ -462,6 +494,7 @@ impl Cmd {
             Cmd::AppearanceLight | Cmd::AppearanceDark | Cmd::AppearanceSystem => {
                 t!("cmd.kw.appearance")
             }
+            Cmd::SymbolStyleStandard | Cmd::SymbolStyleApple => t!("cmd.kw.symbol_style"),
             Cmd::ViewIcons | Cmd::ViewList | Cmd::ViewColumns | Cmd::ViewGallery => {
                 t!("cmd.kw.view")
             }
@@ -550,7 +583,10 @@ mod tests {
         assert_eq!(Cmd::NewFile.shortcut(), "⌥⌘N");
         assert_eq!(Cmd::GoToPath.shortcut(), "⇧⌘G");
         assert_eq!(Cmd::ToggleHidden.shortcut(), "⇧⌘.");
+        #[cfg(target_os = "macos")]
         assert_eq!(Cmd::AddToFavorites.shortcut(), "⌃⌘T");
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(Cmd::AddToFavorites.shortcut(), "⌥⌘B");
         assert_eq!(Cmd::EmptyTrash.shortcut(), "⇧⌘⌫");
     }
 
