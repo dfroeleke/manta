@@ -970,35 +970,42 @@ impl InfoWindow {
             });
         if self.local.is_some() {
             if let Some(d) = &details {
-                self.tags_ui(ui, &d.tags, out);
-                ui.horizontal(|ui| {
-                    let mut locked = d.locked;
-                    if ui
-                        .checkbox(&mut locked, t!("info.locked"))
-                        .on_hover_text(t!("info.locked_tip"))
-                        .changed()
-                    {
-                        self.set_flag(UF_IMMUTABLE, locked, out);
-                    }
-                    let mut hidden = d.hidden;
-                    if ui
-                        .checkbox(&mut hidden, t!("info.hidden"))
-                        .on_hover_text(t!("info.hidden_tip"))
-                        .changed()
-                    {
-                        self.set_flag(UF_HIDDEN, hidden, out);
-                    }
-                });
-                ui.separator();
-                widgets::section_title(ui, t!("info.comments"));
-                let c = d.comment.clone().unwrap_or_default();
-                let shown = if c.is_empty() {
-                    t!("info.no_comment").to_string()
-                } else {
-                    c
-                };
-                ui.label(RichText::new(shown).color(p.text_secondary))
-                    .on_hover_text(t!("info.comment_tip"));
+                // Finder tags: macOS only.
+                if cfg!(target_os = "macos") {
+                    self.tags_ui(ui, &d.tags, out);
+                }
+                // The locked and hidden flags and the Spotlight comment are
+                // macOS's; there is nothing behind them elsewhere.
+                if cfg!(target_os = "macos") {
+                    ui.horizontal(|ui| {
+                        let mut locked = d.locked;
+                        if ui
+                            .checkbox(&mut locked, t!("info.locked"))
+                            .on_hover_text(t!("info.locked_tip"))
+                            .changed()
+                        {
+                            self.set_flag(UF_IMMUTABLE, locked, out);
+                        }
+                        let mut hidden = d.hidden;
+                        if ui
+                            .checkbox(&mut hidden, t!("info.hidden"))
+                            .on_hover_text(t!("info.hidden_tip"))
+                            .changed()
+                        {
+                            self.set_flag(UF_HIDDEN, hidden, out);
+                        }
+                    });
+                    ui.separator();
+                    widgets::section_title(ui, t!("info.comments"));
+                    let c = d.comment.clone().unwrap_or_default();
+                    let shown = if c.is_empty() {
+                        t!("info.no_comment").to_string()
+                    } else {
+                        c
+                    };
+                    ui.label(RichText::new(shown).color(p.text_secondary))
+                        .on_hover_text(t!("info.comment_tip"));
+                }
                 if single.as_ref().is_some_and(|e| !e.is_dir()) || !d.apps.is_empty() {
                     ui.separator();
                     widgets::section_title(ui, t!("info.open_with"));

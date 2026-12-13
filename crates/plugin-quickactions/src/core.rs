@@ -11,7 +11,12 @@ use serde_json::Value;
 use crate::i18n::{self, tr};
 
 /// The default actions.json, written on first run (JSON with comments).
+#[cfg(target_os = "macos")]
 pub const DEFAULT_ACTIONS: &str = include_str!("defaults.jsonc");
+/// The same actions with the tools a Linux desktop has (ImageMagick,
+/// zip / unzip, the desktop's terminal and file manager).
+#[cfg(not(target_os = "macos"))]
+pub const DEFAULT_ACTIONS: &str = include_str!("defaults.linux.jsonc");
 
 pub const MODES: &[&str] = &["background", "terminal", "silent"];
 pub const OUTPUTS: &[&str] = &["none", "toast", "panel"];

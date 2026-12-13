@@ -1957,7 +1957,9 @@ fn general_ui(
             },
         );
     });
-    if let Some(v) = viewer {
+    // Standing in for Finder is a macOS feature (elsewhere a desktop entry
+    // makes Manta the default file manager, see packaging/linux).
+    if let Some(v) = viewer.filter(|_| cfg!(target_os = "macos")) {
         ui.add_space(space::MD);
         section_header(
             ui,
@@ -2366,27 +2368,31 @@ fn about_section(ui: &mut egui::Ui, open_link: &mut Option<String>) {
                 }
             },
         );
-        ui.add_space(space::SM);
-        setting_row(
-            ui,
-            t!("settings.about.feedback"),
-            t!("settings.about.feedback.note"),
-            |ui| {
-                if link_button(
-                    ui,
-                    icons::BUG,
-                    t!("settings.about.feedback.report"),
-                    p.accent_text,
-                )
-                .on_hover_text(crate::feedback::CHOOSE_URL)
-                .clicked()
-                {
-                    *open_link = Some(crate::feedback::current_issue_url(
-                        crate::feedback::Kind::Bug,
-                    ));
-                }
-            },
-        );
+        // The issue forms are the macOS app's project's: not for reports
+        // about the Linux port.
+        if cfg!(target_os = "macos") {
+            ui.add_space(space::SM);
+            setting_row(
+                ui,
+                t!("settings.about.feedback"),
+                t!("settings.about.feedback.note"),
+                |ui| {
+                    if link_button(
+                        ui,
+                        icons::BUG,
+                        t!("settings.about.feedback.report"),
+                        p.accent_text,
+                    )
+                    .on_hover_text(crate::feedback::CHOOSE_URL)
+                    .clicked()
+                    {
+                        *open_link = Some(crate::feedback::current_issue_url(
+                            crate::feedback::Kind::Bug,
+                        ));
+                    }
+                },
+            );
+        }
         ui.add_space(space::SM);
         setting_row(
             ui,

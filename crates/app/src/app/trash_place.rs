@@ -371,6 +371,11 @@ pub(crate) fn desktop_command(
             Some(("gio", out))
         }
         "-t" => Some(("xdg-open", vec![args.get(1)?.clone()])),
+        // The System Load plugin's click: the desktop's system monitor
+        // for Activity Monitor.
+        "-b" if args.len() == 2 && args[1] == "com.apple.ActivityMonitor" => {
+            Some(("gnome-system-monitor", Vec::new()))
+        }
         "-b" => args.get(2).map(|path| ("xdg-open", vec![path.clone()])),
         _ => Some(("xdg-open", vec![args[0].clone()])),
     }
@@ -426,7 +431,11 @@ mod tests {
             cmd(&["-b", "com.apple.finder", "/home/anna"]),
             Some(("xdg-open", vec!["/home/anna".to_string()]))
         );
-        assert_eq!(cmd(&["-b", "com.apple.ActivityMonitor"]), None);
+        assert_eq!(
+            cmd(&["-b", "com.apple.ActivityMonitor"]),
+            Some(("gnome-system-monitor", Vec::new()))
+        );
+        assert_eq!(cmd(&["-b", "com.apple.Safari"]), None);
         assert_eq!(cmd(&[]), None);
     }
 }

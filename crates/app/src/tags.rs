@@ -421,7 +421,10 @@ pub type FolderTags = HashMap<String, Vec<Tag>>;
 
 /// Items at `loc` can have tags: on this Mac, outside archives.
 pub fn taggable(loc: &crate::pane::Location) -> bool {
-    loc.conn.is_none()
+    // Finder tags are a macOS thing: no Tags menu, dots or sidebar
+    // section elsewhere.
+    cfg!(target_os = "macos")
+        && loc.conn.is_none()
         && loc.archive.is_none()
         && loc.fs.protocol() == manta_core::Protocol::Local
         && loc.fs.local_path(&loc.path).is_some()

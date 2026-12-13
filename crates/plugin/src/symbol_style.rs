@@ -258,6 +258,20 @@ fn keys_in(s: &str, l: Lang) -> Cow<'_, str> {
 fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
     match l {
         Lang::En => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS mounts the share in /Volumes, as Finder does. Manta ejects it again when you disconnect.",
+                "The share is mounted through GVfs, like in the file manager. Manta unmounts it again when you disconnect.",
+            ),
+            (
+                "For ⌘T, “New Tab” in the Dock menu and a start without a saved session.",
+                "For ⌘T and a start without a saved session.",
+            ),
+            ("in System Settings", "in the system settings"),
+            ("Docker Desktop", "Docker"),
+            ("Activity Monitor", "the system monitor"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "File System"),
             ("Quick Look (macOS)", "Quick View"),
             ("Quick Look", "Quick View"),
@@ -282,6 +296,20 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "the system"),
         ],
         Lang::De => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS aktiviert die Freigabe in /Volumes wie der Finder. Manta wirft sie wieder aus, wenn du die Verbindung trennst.",
+                "Die Freigabe wird über GVfs eingebunden, wie im Dateimanager. Manta hängt sie wieder aus, wenn du die Verbindung trennst.",
+            ),
+            (
+                "Für ⌘T, „Neuer Tab“ im Dock-Menü und einen Start ohne gespeicherte Sitzung.",
+                "Für ⌘T und einen Start ohne gespeicherte Sitzung.",
+            ),
+            ("In Terminal.app öffnen", "Im Terminal öffnen"),
+            ("Docker Desktop", "Docker"),
+            ("Aktivitätsanzeige", "Systemüberwachung"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "Dateisystem"),
             ("Schnellansicht (macOS)", "Schnellansicht"),
             ("macOS-Schlüsselbund", "Passwortspeicher"),
@@ -300,6 +328,19 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "das System"),
         ],
         Lang::Zh => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS 会像 Finder 一样将共享点装载到 /Volumes 中。断开连接时，Manta 会再次将其推出。",
+                "共享点通过 GVfs 装载，与文件管理器相同。断开连接时，Manta 会再次将其卸载。",
+            ),
+            (
+                "用于 ⌘T、程序坞菜单中的“新建标签页”以及没有已存储会话时的启动。",
+                "用于 ⌘T 以及没有已存储会话时的启动。",
+            ),
+            ("Docker Desktop", "Docker"),
+            ("活动监视器", "系统监视器"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "文件系统"),
             ("快速查看（macOS）", "快速查看"),
             ("macOS 钥匙串", "密码存储"),
@@ -312,6 +353,20 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "系统"),
         ],
         Lang::Es => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS monta el recurso compartido en /Volumes, como el Finder. Manta lo expulsa de nuevo al desconectarte.",
+                "El recurso compartido se monta mediante GVfs, como en el gestor de archivos. Manta lo desmonta de nuevo al desconectarte.",
+            ),
+            (
+                "Para ⌘T, «Nueva pestaña» en el menú del Dock y un inicio sin sesión guardada.",
+                "Para ⌘T y un inicio sin sesión guardada.",
+            ),
+            ("en Ajustes del Sistema", "en los ajustes del sistema"),
+            ("Docker Desktop", "Docker"),
+            ("Monitor de Actividad", "el monitor del sistema"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "Sistema de archivos"),
             ("Vista Rápida (macOS)", "Vista Rápida"),
             ("Llavero de macOS", "almacén de contraseñas"),
@@ -332,6 +387,20 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "el sistema"),
         ],
         Lang::Fr => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS monte le partage dans /Volumes, comme le Finder. Manta l’éjecte à nouveau lorsque vous vous déconnectez.",
+                "Le partage est monté via GVfs, comme dans le gestionnaire de fichiers. Manta le démonte à nouveau lorsque vous vous déconnectez.",
+            ),
+            (
+                "Pour ⌘T, «\u{a0}Nouvel onglet\u{a0}» dans le menu du Dock et un démarrage sans session enregistrée.",
+                "Pour ⌘T et un démarrage sans session enregistrée.",
+            ),
+            ("dans Réglages Système", "dans les réglages du système"),
+            ("Docker Desktop", "Docker"),
+            ("Moniteur d’activité", "le moniteur système"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "Système de fichiers"),
             ("Coup d’œil (macOS)", "Coup d’œil"),
             (
@@ -356,6 +425,20 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "le système"),
         ],
         Lang::It => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS monta la condivisione in /Volumes, come il Finder. Manta la espelle di nuovo quando ti disconnetti.",
+                "La condivisione viene montata tramite GVfs, come nel gestore file. Manta la smonta di nuovo quando ti disconnetti.",
+            ),
+            (
+                "Per ⌘T, «Nuova scheda» nel menu del Dock e un avvio senza sessione salvata.",
+                "Per ⌘T e un avvio senza sessione salvata.",
+            ),
+            ("in Impostazioni di Sistema", "nelle impostazioni di sistema"),
+            ("Docker Desktop", "Docker"),
+            ("Monitoraggio Attività", "il monitor di sistema"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "File system"),
             ("Visualizzazione rapida (macOS)", "Visualizzazione rapida"),
             ("nel Portachiavi di macOS", "nell’archivio password"),
@@ -379,6 +462,18 @@ fn terms(l: Lang) -> &'static [(&'static str, &'static str)] {
             ("macOS", "il sistema"),
         ],
         Lang::Ru => &[
+            // Whole sentences that describe how macOS does something:
+            // the wording for other systems.
+            (
+                "macOS подключает общий ресурс в /Volumes, как Finder. Manta извлекает его снова при отключении.",
+                "Общий ресурс подключается через GVfs, как в файловом менеджере. Manta отключает его снова при отключении.",
+            ),
+            (
+                "Для ⌘T, «Новая вкладка» в меню Dock и запуска без сохранённого сеанса.",
+                "Для ⌘T и запуска без сохранённого сеанса.",
+            ),
+            ("Docker Desktop", "Docker"),
+            ("Terminal.app", "Terminal"),
             ("Macintosh HD", "Файловая система"),
             ("Быстрый просмотр (macOS)", "Быстрый просмотр"),
             ("Связке ключей macOS", "хранилище паролей"),
@@ -596,6 +691,22 @@ mod tests {
             "Показать в файловом менеджере"
         );
         assert_eq!(std("на этом Mac", Lang::Ru), "на этом компьютере");
+        // Sentences about how macOS does it have their own wording.
+        assert_eq!(
+            std(
+                "macOS mounts the share in /Volumes, as Finder does. Manta ejects it again when you disconnect.",
+                Lang::En
+            ),
+            "The share is mounted through GVfs, like in the file manager. Manta unmounts it again when you disconnect."
+        );
+        assert_eq!(
+            std("Start Docker Desktop, then try again.", Lang::En),
+            "Start Docker, then try again."
+        );
+        assert_eq!(
+            std("In Terminal.app öffnen", Lang::De),
+            "Im Terminal öffnen"
+        );
     }
 
     #[test]

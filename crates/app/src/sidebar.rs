@@ -924,13 +924,15 @@ fn trash_row(
             actions.push(Action::OpenLocal(t.dir.clone()));
             ui.close();
         }
-        if ui
-            .button(format!(
-                "{}   {}",
-                icons::ARROW_SQUARE_OUT,
-                t!("sidebar.trash.show_in_finder")
-            ))
-            .clicked()
+        // Finder's own view of the Trash: macOS only.
+        if cfg!(target_os = "macos")
+            && ui
+                .button(format!(
+                    "{}   {}",
+                    icons::ARROW_SQUARE_OUT,
+                    t!("sidebar.trash.show_in_finder")
+                ))
+                .clicked()
         {
             actions.push(Action::ShowTrashInFinder);
             ui.close();

@@ -66,6 +66,9 @@ fn builtin_plugins() -> Vec<Box<dyn Plugin>> {
         Box::new(manta_plugin_quickactions::QuickActionsPlugin::new()),
         Box::new(manta_plugin_projectinfo::ProjectInfoPlugin::new()),
         Box::new(manta_plugin_duplicates::DuplicatesPlugin::new()),
+        // Image Tools is built on macOS's `sips` and `mdls`: left out
+        // elsewhere rather than shown without anything that works.
+        #[cfg(target_os = "macos")]
         Box::new(manta_plugin_imagetools::ImageToolsPlugin::new()),
         Box::new(manta_plugin_sysstats::SysStatsPlugin::new()),
     ]
@@ -5321,6 +5324,7 @@ impl MantaApp {
     fn palette_entries(&self) -> Vec<PaletteEntry> {
         let mut v: Vec<PaletteEntry> = crate::commands::ALL
             .iter()
+            .filter(|c| c.available())
             .map(|&c| {
                 let mut e = PaletteEntry::from_cmd(c, self.cmd_enabled(c));
                 // Off with one pane: the row says why instead of its category.

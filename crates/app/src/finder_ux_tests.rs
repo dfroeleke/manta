@@ -185,6 +185,8 @@ fn tags_are_read_shown_filtered_and_changed() {
 }
 
 #[test]
+// Linux port: hidden outside macOS (docs/linux-port.md, package 5i).
+#[cfg_attr(not(target_os = "macos"), ignore = "Finder tags are macOS only")]
 fn sidebar_tag_searches_this_mac_with_spotlight() {
     let fx = fixture();
     let fake = Arc::new(FakeSpotlight::default());

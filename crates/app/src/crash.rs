@@ -585,6 +585,11 @@ pub fn notice_ui(
                                     (Choice::Show, t!("crash.show"), ButtonKind::Secondary),
                                     (Choice::Ignore, t!("crash.ignore"), ButtonKind::Secondary),
                                 ];
+                                // Reporting goes to the macOS app's issue
+                                // form: not offered elsewhere.
+                                let buttons = buttons.into_iter().filter(|(c, _, _)| {
+                                    cfg!(target_os = "macos") || *c != Choice::Report
+                                });
                                 for (c, label, kind) in buttons {
                                     if widgets::button(ui, label, kind, true).clicked() {
                                         choice = Some(c);

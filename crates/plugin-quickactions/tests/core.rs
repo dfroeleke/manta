@@ -287,7 +287,12 @@ fn defaults_parse() {
 fn defaults_are_the_python_plugins() {
     assert!(core::DEFAULT_ACTIONS
         .starts_with("// Quick Actions for Manta: your own commands for the selected files.\n"));
+    // The Mac's clipboard tool; the Linux defaults pipe into xclip, xsel
+    // or wl-copy instead (defaults.linux.jsonc).
+    #[cfg(target_os = "macos")]
     assert!(core::DEFAULT_ACTIONS.contains(r#""command": "printf '%s\\n' {files} | awk 'NR > 1 {printf \"\\n\"} {printf \"%s\", $0}' | pbcopy","#));
+    #[cfg(not(target_os = "macos"))]
+    assert!(core::DEFAULT_ACTIONS.contains("xclip -selection clipboard"));
 }
 
 #[test]

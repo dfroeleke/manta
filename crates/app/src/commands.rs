@@ -236,6 +236,13 @@ impl Cmd {
         }
     }
 
+    /// Whether the command exists on this system. The issue forms belong
+    /// to the macOS app's project: reports about the Linux port don't go
+    /// there (see docs/linux-port.md).
+    pub fn available(self) -> bool {
+        cfg!(target_os = "macos") || !matches!(self, Cmd::ReportIssue | Cmd::SuggestIdea)
+    }
+
     /// Shortcut as shown to the user: the Mac's glyphs or key names,
     /// whichever the symbol style asks for.
     pub fn shortcut(self) -> &'static str {
