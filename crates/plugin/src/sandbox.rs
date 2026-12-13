@@ -405,9 +405,148 @@ pub fn tool_dirs(exec: &[PathBuf], plugin_dir: &Path, home: Option<&Path>) -> Ve
 // ------------------------------------------------------------------ running
 
 /// Whether `sandbox-exec` works here (probed once per launch).
+#[cfg(target_os = "macos")]
 pub fn available() -> Result<(), String> {
     static PROBE: OnceLock<Result<(), String>> = OnceLock::new();
     PROBE.get_or_init(|| probe(Path::new(SANDBOX_EXEC))).clone()
+}
+
+/// Whether bubblewrap works here (probed once per launch).
+#[cfg(not(target_os = "macos"))]
+pub fn available() -> Result<(), String> {
+    static PROBE: OnceLock<Result<(), String>> = OnceLock::new();
+    PROBE.get_or_init(bwrap::probe).clone()
+}
+
+/// The sandbox outside macOS: bubblewrap (`bwrap`), the unprivileged
+/// sandbox tool Flatpak is built on. Instead of a profile of rules the
+/// plugin gets its own view of the file system and, without `network`, its
+/// own empty network:
+///
+/// - **always**: the system's programs and libraries read-only (`/usr`,
+///   `/bin`, `/lib*`, `/sbin`, `/etc`, `/opt`), the interpreter's install
+///   folder, the plugin's folder read-only, its data folder writable (also
+///   `TMPDIR`), a private `/tmp`, `/dev` and `/proc`, and nothing else: no
+///   home folder, no other user data;
+/// - `read_files`: the whole file system, read-only;
+/// - `write_files`: the whole file system, writable (the plugin's own
+///   folder stays read-only);
+/// - `network`: the computer's network; without it only an own loopback
+///   device that reaches nothing.
+///
+/// One difference to macOS: bubblewrap can't say which programs may be
+/// started. A plugin without `run_programs` can still run what it can
+/// see, the system's programs; they run inside the same sandbox, with
+/// the same view and the same missing network.
+#[cfg(not(target_os = "macos"))]
+pub mod bwrap {
+    use super::{Paths, Policy};
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    /// System folders a plugin may always read.
+    const SYSTEM: &[&str] = &[
+        "/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32", "/etc", "/opt",
+    ];
+
+    /// `bwrap` on the usual paths.
+    pub fn tool() -> Option<PathBuf> {
+        ["/usr/bin/bwrap", "/bin/bwrap", "/usr/local/bin/bwrap"]
+            .iter()
+            .map(PathBuf::from)
+            .find(|p| p.is_file())
+    }
+
+    /// Run a no-op in the tightest sandbox; it must exit 0. Fails where
+    /// the kernel keeps users from making namespaces.
+    pub fn probe() -> Result<(), String> {
+        let Some(tool) = tool() else {
+            return Err("bubblewrap (bwrap) is not installed".into());
+        };
+        let Some(noop) = ["/usr/bin/true", "/bin/true"]
+            .iter()
+            .find(|p| Path::new(p).is_file())
+        else {
+            return Err("no `true` program to test the sandbox with".into());
+        };
+        // Everything a real launch uses: its own namespaces, /proc and /dev.
+        let out = Command::new(&tool)
+            .args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"])
+            .args(["--unshare-net", "--unshare-pid", "--die-with-parent"])
+            .arg(noop)
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map_err(|e| format!("{} can't be started: {e}", tool.display()))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        Err(format!(
+            "{} doesn't work here ({}){}",
+            tool.display(),
+            out.status,
+            if err.is_empty() {
+                String::new()
+            } else {
+                format!(": {err}")
+            }
+        ))
+    }
+
+    /// The arguments before the program: the plugin's view of the system.
+    pub fn args(policy: Policy, paths: &Paths) -> Vec<OsString> {
+        let mut a: Vec<OsString> = Vec::new();
+        let mut push =
+            |parts: &[&std::ffi::OsStr]| a.extend(parts.iter().map(|p| p.to_os_string()));
+        let os = |s: &'static str| std::ffi::OsStr::new(s);
+        push(&[
+            os("--die-with-parent"),
+            os("--unshare-pid"),
+            os("--unshare-ipc"),
+            os("--unshare-uts"),
+        ]);
+        if !policy.network {
+            push(&[os("--unshare-net")]);
+        }
+        if policy.write_files {
+            push(&[os("--bind"), os("/"), os("/")]);
+        } else if policy.read_files {
+            push(&[os("--ro-bind"), os("/"), os("/")]);
+        } else {
+            for dir in SYSTEM {
+                push(&[os("--ro-bind-try"), os(dir), os(dir)]);
+            }
+            // A private, empty /tmp; first, so folders below it can
+            // still be bound.
+            push(&[os("--tmpfs"), os("/tmp")]);
+            for dir in &paths.tool_dirs {
+                push(&[os("--ro-bind-try"), dir.as_os_str(), dir.as_os_str()]);
+            }
+            if policy.network {
+                // Where /etc/resolv.conf points on systemd systems.
+                push(&[
+                    os("--ro-bind-try"),
+                    os("/run/systemd/resolve"),
+                    os("/run/systemd/resolve"),
+                ]);
+            }
+        }
+        push(&[os("--dev"), os("/dev"), os("--proc"), os("/proc")]);
+        // Last, so they hold whatever was bound above them.
+        push(&[
+            os("--ro-bind"),
+            paths.plugin_dir.as_os_str(),
+            paths.plugin_dir.as_os_str(),
+        ]);
+        push(&[
+            os("--bind"),
+            paths.data_dir.as_os_str(),
+            paths.data_dir.as_os_str(),
+        ]);
+        push(&[os("--chdir"), paths.plugin_dir.as_os_str()]);
+        a
+    }
 }
 
 /// Run `tool` with a profile that allows everything; it must exit 0.
@@ -497,14 +636,46 @@ pub fn command(
         tool_dirs,
         home,
     };
-    let text = profile(Policy::from_permissions(permissions), &paths);
-    let mut c = Command::new(tool);
-    c.arg("-p").arg(&text).arg(&resolved).args(&argv[1..]);
-    Ok(Launch {
-        command: c,
-        state: SandboxState::Enforced,
-        profile: Some(text),
-    })
+    // Outside macOS the sandbox is bubblewrap: no profile, but a view of
+    // the file system built from its arguments (kept as the "profile" for
+    // the log).
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = tool;
+        let Some(bwrap) = bwrap::tool() else {
+            let mut c = Command::new(&resolved);
+            c.args(&argv[1..]);
+            return Ok(Launch {
+                command: c,
+                state: SandboxState::Unavailable("bubblewrap (bwrap) is not installed".into()),
+                profile: None,
+            });
+        };
+        let args = bwrap::args(Policy::from_permissions(permissions), &paths);
+        let text = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut c = Command::new(bwrap);
+        c.args(&args).arg("--").arg(&resolved).args(&argv[1..]);
+        Ok(Launch {
+            command: c,
+            state: SandboxState::Enforced,
+            profile: Some(format!("bwrap {text}")),
+        })
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let text = profile(Policy::from_permissions(permissions), &paths);
+        let mut c = Command::new(tool);
+        c.arg("-p").arg(&text).arg(&resolved).args(&argv[1..]);
+        Ok(Launch {
+            command: c,
+            state: SandboxState::Enforced,
+            profile: Some(text),
+        })
+    }
 }
 
 /// Environment for a sandboxed plugin: its own temporary folder inside the

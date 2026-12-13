@@ -21,12 +21,16 @@ chmod 700 "$STATE/xdg-run"
 printf 'root:x:0:0:root:/root:/bin/bash\nmanta:x:%s:%s:Manta:/work/%s:/bin/bash\n' \
     "$(id -u)" "$(id -g)" "$STATE" > "$STATE/passwd"
 printf 'root:x:0:\nmanta:x:%s:\n' "$(id -g)" > "$STATE/group"
-# LINUX_FUSE=1 reicht /dev/fuse durch: GVfs zeigt eingebundene SMB-Freigaben
-# über FUSE, die SMB-Tests (crates/vfs/tests/smb_samba.rs) brauchen es.
-# FUSE-Mounts verlangen im Container CAP_SYS_ADMIN, deshalb nur auf Wunsch.
+# LINUX_FUSE=1 gibt dem Container, was zwei Gruppen von Tests brauchen:
+# - /dev/fuse und CAP_SYS_ADMIN für GVfs, das eingebundene SMB-Freigaben
+#   über FUSE zeigt (crates/vfs/tests/smb_samba.rs);
+# - Namensräume und pivot_root für bubblewrap, die Plugin-Sandbox
+#   (crates/plugin/src/sandbox): Dockers AppArmor- und seccomp-Profil
+#   verbieten beides.
+# Das lockert die Abschottung des Containers, deshalb nur auf Wunsch.
 FUSE=
 if [ "${LINUX_FUSE:-}" = 1 ]; then
-    FUSE="--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined"
+    FUSE="--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined --security-opt seccomp=unconfined --security-opt systempaths=unconfined"
 fi
 # LINUX_DOCKER_SOCKET=1 reicht den Docker-Socket des Rechners durch, für
 # die Tests der Docker-Anbindung gegen echte Container. Sie starten und

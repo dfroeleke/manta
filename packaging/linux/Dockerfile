@@ -54,6 +54,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         gvfs gvfs-backends gvfs-daemons gvfs-fuse libglib2.0-bin fuse3 \
         gnome-keyring libsecret-tools \
         poppler-utils ffmpeg ffmpegthumbnailer \
+        bubblewrap \
     && rm -rf /var/lib/apt/lists/*
 
 # Docker-Anbindung: nur das Kommandozeilenprogramm. Die Tests gegen echte
