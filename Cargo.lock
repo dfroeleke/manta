@@ -3090,6 +3090,7 @@ dependencies = [
  "tar",
  "tempfile",
  "ureq",
+ "zbus",
  "zip",
  "zstd",
 ]

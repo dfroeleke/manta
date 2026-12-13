@@ -249,7 +249,13 @@ pub fn report_text(info: &SystemInfo, image: Option<&Image>, when: i64, c: &Cras
     let mut s = String::new();
     s.push_str("Manta crash report\n==================\n\n");
     s.push_str(&format!("Manta: {}\n", info.manta));
-    s.push_str(&format!("macOS: {}\n", info.macos));
+    // The field holds the system's name and version everywhere.
+    let system = if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "System"
+    };
+    s.push_str(&format!("{system}: {}\n", info.macos));
     s.push_str(&format!("Architecture: {}\n", info.arch));
     s.push_str(&format!("Time: {} UTC\n", utc_stamp(when, true)));
     s.push_str(&format!("Kind: {}\n", c.kind));

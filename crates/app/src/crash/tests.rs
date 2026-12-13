@@ -93,7 +93,12 @@ fn report_has_versions_binary_and_frames() {
     );
     for want in [
         "Manta: 0.3.6",
-        "macOS: macOS 15.6.1",
+        // The label is "System" outside macOS (the value is the fixture's).
+        if cfg!(target_os = "macos") {
+            "macOS: macOS 15.6.1"
+        } else {
+            "System: macOS 15.6.1"
+        },
         "Architecture: Apple silicon (arm64)",
         "Time: 2026-10-24 12:05:01 UTC",
         "Kind: panic",

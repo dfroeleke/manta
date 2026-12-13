@@ -107,16 +107,32 @@ impl SecretStore for Keychain {
     }
 }
 
+/// Outside macOS: the desktop's password store, the Secret Service
+/// (`manta_vfs::secret_service`: GNOME Keyring, KWallet …), with the same
+/// service and account names. Without a running one nothing is stored
+/// anywhere else: reading finds nothing (Manta asks for the password),
+/// saving reports why.
 #[cfg(not(target_os = "macos"))]
 impl SecretStore for Keychain {
-    fn get(&self, _: &str) -> Result<Option<String>, String> {
-        Err("no Keychain on this platform".into())
+    fn get(&self, account: &str) -> Result<Option<String>, String> {
+        use manta_vfs::secret_service::{get, Error};
+        match get(&self.service, account) {
+            Ok(secret) => Ok(secret),
+            Err(Error::Unavailable(_)) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), String> {
-        Err("no Keychain on this platform".into())
+    fn set(&self, account: &str, secret: &str) -> Result<(), String> {
+        let label = format!("Manta: {account}");
+        manta_vfs::secret_service::set(&self.service, account, &label, secret)
+            .map_err(|e| e.to_string())
     }
-    fn delete(&self, _: &str) -> Result<(), String> {
-        Err("no Keychain on this platform".into())
+    fn delete(&self, account: &str) -> Result<(), String> {
+        use manta_vfs::secret_service::{delete, Error};
+        match delete(&self.service, account) {
+            Ok(()) | Err(Error::Unavailable(_)) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 

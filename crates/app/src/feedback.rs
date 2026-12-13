@@ -111,7 +111,9 @@ pub fn current_issue_url(kind: Kind) -> String {
 /// `aarch64` → "Apple silicon (arm64)", `x86_64` → "Intel (x86_64)".
 pub fn arch_label(arch: &str) -> String {
     match arch {
+        #[cfg(target_os = "macos")]
         "aarch64" => "Apple silicon (arm64)".into(),
+        #[cfg(target_os = "macos")]
         "x86_64" => "Intel (x86_64)".into(),
         other => other.into(),
     }
@@ -126,8 +128,23 @@ fn macos_version() -> String {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        std::env::consts::OS.to_string()
+        let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+        os_release_name(&release).unwrap_or_else(|| std::env::consts::OS.to_string())
     }
+}
+
+/// The distribution's name from `/etc/os-release`: `PRETTY_NAME`
+/// ("Linux Mint 22.3"), else `NAME`.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn os_release_name(release: &str) -> Option<String> {
+    let value = |key: &str| {
+        release
+            .lines()
+            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+            .map(|v| v.trim().trim_matches('"').to_string())
+            .filter(|v| !v.is_empty())
+    };
+    value("PRETTY_NAME").or_else(|| value("NAME"))
 }
 
 /// "macOS 15.6" / "macOS 15.6.1" (no ".0" patch level).
@@ -207,8 +224,24 @@ mod tests {
 
     #[test]
     fn helpers() {
-        assert_eq!(arch_label("aarch64"), "Apple silicon (arm64)");
-        assert_eq!(arch_label("x86_64"), "Intel (x86_64)");
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(arch_label("aarch64"), "Apple silicon (arm64)");
+            assert_eq!(arch_label("x86_64"), "Intel (x86_64)");
+        }
+        // Elsewhere the architecture goes by its own name (an x86_64
+        // machine need not be Intel's), the system by its distribution.
+        #[cfg(not(target_os = "macos"))]
+        {
+            assert_eq!(arch_label("x86_64"), "x86_64");
+            assert_eq!(arch_label("aarch64"), "aarch64");
+        }
+        assert_eq!(
+            os_release_name("NAME=\"Linux Mint\"\nPRETTY_NAME=\"Linux Mint 22.3\"\nID=linuxmint\n"),
+            Some("Linux Mint 22.3".to_string())
+        );
+        assert_eq!(os_release_name("NAME=Debian\n"), Some("Debian".to_string()));
+        assert_eq!(os_release_name("ID=x\n"), None);
         assert_eq!(format_macos(15, 6, 0), "macOS 15.6");
         assert_eq!(format_macos(26, 0, 1), "macOS 26.0.1");
         assert_eq!(encode("a b&c=d/ü"), "a%20b%26c%3Dd%2F%C3%BC");

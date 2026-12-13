@@ -34,6 +34,8 @@ pub mod icloud;
 pub mod known_hosts;
 pub mod local;
 pub mod s3;
+#[cfg(not(target_os = "macos"))]
+pub mod secret_service;
 pub mod sftp;
 pub mod smb;
 #[cfg(not(target_os = "macos"))]

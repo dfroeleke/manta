@@ -52,6 +52,7 @@ RUN chmod 755 /usr/local/bin/minio
 # Container (scripts/linux-docker.sh reicht es durch, wenn LINUX_FUSE=1).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gvfs gvfs-backends gvfs-daemons gvfs-fuse libglib2.0-bin fuse3 \
+        gnome-keyring libsecret-tools \
     && rm -rf /var/lib/apt/lists/*
 
 # Docker-Anbindung: nur das Kommandozeilenprogramm. Die Tests gegen echte
