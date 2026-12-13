@@ -160,6 +160,24 @@ fn secrets_round_trip_through_gnome_keyring() {
         assert_eq!(String::from_utf8_lossy(&out.stdout), "new");
     }
 
+    // Google Drive's refresh tokens go the same way (`gdrive::store`).
+    {
+        use manta_vfs::gdrive::{KeychainStore, TokenStore, KEYCHAIN_SERVICE};
+        let email = "anna.test@example.org";
+        assert_eq!(KeychainStore.load(email).unwrap(), None);
+        KeychainStore.save(email, "refresh-token-1").unwrap();
+        assert_eq!(
+            KeychainStore.load(email).unwrap().as_deref(),
+            Some("refresh-token-1")
+        );
+        assert_eq!(
+            secret_service::get(KEYCHAIN_SERVICE, email),
+            Ok(Some("refresh-token-1".to_string()))
+        );
+        KeychainStore.delete(email).unwrap();
+        assert_eq!(KeychainStore.load(email).unwrap(), None);
+    }
+
     secret_service::delete(SERVICE, account).unwrap();
     assert_eq!(secret_service::get(SERVICE, account), Ok(None));
     // Deleting what isn't there is fine; the other item is untouched.

@@ -173,8 +173,152 @@ pub fn discover_in(home: &Path) -> Vec<CloudLocation> {
             file_provider: false,
         });
     }
+    // No File Provider outside macOS: the sync clients' own folders.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let gvfs = std::env::var_os("XDG_RUNTIME_DIR").map(|r| PathBuf::from(r).join("gvfs"));
+        for l in discover_sync_folders(home, gvfs.as_deref()) {
+            if !found.iter().any(|f| f.path == l.path) {
+                found.push(l);
+            }
+        }
+    }
     found.sort_by_key(|a| a.display_name.to_lowercase());
     out.extend(found);
+    out
+}
+
+/// Cloud folders on Linux, where there is no File Provider: what the sync
+/// clients that exist there keep, found through their own settings.
+///
+/// - **Dropbox** (the official client): the folders in
+///   `~/.dropbox/info.json` (personal and business).
+/// - **OneDrive** (the open-source `onedrive` client): `sync_dir` in
+///   `~/.config/onedrive/config`, else `~/OneDrive`.
+/// - **Google Drive** as the desktop mounts it for an online account
+///   (GVfs, `google-drive:host=…,user=…` in `gvfs`). Manta's own Google
+///   Drive connection needs none of this.
+/// - **Nextcloud** (its desktop client): the folders in
+///   `~/.config/Nextcloud/nextcloud.cfg`, listed as "Nextcloud".
+///
+/// Box has no Linux client; there is nothing to find.
+pub fn discover_sync_folders(home: &Path, gvfs: Option<&Path>) -> Vec<CloudLocation> {
+    let mut out: Vec<CloudLocation> = Vec::new();
+    let mut add = |provider: CloudProvider,
+                   id: &str,
+                   name: String,
+                   account: Option<String>,
+                   path: PathBuf| {
+        if path.is_dir() && !out.iter().any(|l: &CloudLocation| l.path == path) {
+            out.push(CloudLocation {
+                provider,
+                provider_id: id.to_string(),
+                display_name: name,
+                account,
+                path,
+                icon: provider.sf_symbol(),
+                file_provider: false,
+            });
+        }
+    };
+    let expand = |p: &str| -> PathBuf {
+        match p.strip_prefix("~/") {
+            Some(rest) => home.join(rest),
+            None if p == "~" => home.to_path_buf(),
+            None => PathBuf::from(p),
+        }
+    };
+
+    // Dropbox: {"personal": {"path": "…"}, "business": {"path": "…"}}.
+    if let Some(info) = std::fs::read_to_string(home.join(".dropbox/info.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+    {
+        for (kind, label) in [("personal", "Dropbox"), ("business", "Dropbox (Business)")] {
+            if let Some(path) = info
+                .get(kind)
+                .and_then(|k| k.get("path"))
+                .and_then(|p| p.as_str())
+            {
+                add(
+                    CloudProvider::Dropbox,
+                    CloudProvider::Dropbox.id(),
+                    label.to_string(),
+                    None,
+                    PathBuf::from(path),
+                );
+            }
+        }
+    }
+
+    // OneDrive: `sync_dir = "~/OneDrive"` (the client's default).
+    let onedrive_conf = home.join(".config/onedrive");
+    if onedrive_conf.is_dir() {
+        let configured = std::fs::read_to_string(onedrive_conf.join("config"))
+            .ok()
+            .and_then(|t| {
+                t.lines().find_map(|l| {
+                    let (key, value) = l.split_once('=')?;
+                    (key.trim() == "sync_dir").then(|| value.trim().trim_matches('"').to_string())
+                })
+            });
+        let dir = expand(configured.as_deref().unwrap_or("~/OneDrive"));
+        add(
+            CloudProvider::OneDrive,
+            CloudProvider::OneDrive.id(),
+            "OneDrive".to_string(),
+            None,
+            dir,
+        );
+    }
+
+    // Google Drive mounted by the desktop's online accounts.
+    if let Some(rd) = gvfs.and_then(|g| std::fs::read_dir(g).ok()) {
+        for e in rd.filter_map(Result::ok) {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let Some(spec) = name.strip_prefix("google-drive:") else {
+                continue;
+            };
+            let part = |key: &str| {
+                spec.split(',')
+                    .find_map(|kv| kv.strip_prefix(key)?.strip_prefix('='))
+                    .map(str::to_string)
+            };
+            let account = match (part("user"), part("host")) {
+                (Some(u), Some(h)) => Some(format!("{u}@{h}")),
+                _ => None,
+            };
+            let display = match &account {
+                Some(a) => format!("Google Drive ({a})"),
+                None => "Google Drive".to_string(),
+            };
+            add(
+                CloudProvider::GoogleDrive,
+                CloudProvider::GoogleDrive.id(),
+                display,
+                account,
+                e.path(),
+            );
+        }
+    }
+
+    // Nextcloud: `0\Folders\1\localPath=/home/anna/Nextcloud/`.
+    if let Ok(cfg) = std::fs::read_to_string(home.join(".config/Nextcloud/nextcloud.cfg")) {
+        for line in cfg.lines() {
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            if key.trim().ends_with("localPath") {
+                add(
+                    CloudProvider::Other,
+                    "nextcloud",
+                    "Nextcloud".to_string(),
+                    None,
+                    PathBuf::from(value.trim().trim_end_matches('/')),
+                );
+            }
+        }
+    }
     out
 }
 
@@ -779,6 +923,91 @@ pub(crate) mod platform {
 
 #[cfg(test)]
 mod tests {
+    /// Linux: the sync clients' folders are found through their settings.
+    #[test]
+    fn sync_folders_of_the_linux_clients() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let mk = |rel: &str| {
+            let p = home.join(rel);
+            std::fs::create_dir_all(&p).unwrap();
+            p
+        };
+        // Nothing installed: nothing found (and Box never is).
+        mk("Box");
+        assert!(discover_sync_folders(home, None).is_empty());
+
+        let dropbox = mk("Ablage/Dropbox");
+        let business = mk("Dropbox (Firma)");
+        mk(".dropbox");
+        std::fs::write(
+            home.join(".dropbox/info.json"),
+            format!(
+                r#"{{"personal": {{"path": "{}", "host": 1}}, "business": {{"path": "{}"}}}}"#,
+                dropbox.display(),
+                business.display()
+            ),
+        )
+        .unwrap();
+        let onedrive = mk("Wolke/OneDrive");
+        mk(".config/onedrive");
+        std::fs::write(
+            home.join(".config/onedrive/config"),
+            "# comment\nsync_dir = \"~/Wolke/OneDrive\"\nskip_file = \"~*\"\n",
+        )
+        .unwrap();
+        let nextcloud = mk("Nextcloud");
+        mk(".config/Nextcloud");
+        std::fs::write(
+            home.join(".config/Nextcloud/nextcloud.cfg"),
+            format!(
+                "[Accounts]\n0\\Folders\\1\\localPath={}/\n0\\url=https://cloud.example.org\n",
+                nextcloud.display()
+            ),
+        )
+        .unwrap();
+        let gvfs = mk("run/gvfs");
+        let drive = mk("run/gvfs/google-drive:host=gmail.com,user=anna");
+        mk("run/gvfs/smb-share:server=nas,share=fotos");
+
+        let found = discover_sync_folders(home, Some(&gvfs));
+        let got: Vec<(CloudProvider, &str, &Path)> = found
+            .iter()
+            .map(|l| (l.provider, l.display_name.as_str(), l.path.as_path()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (CloudProvider::Dropbox, "Dropbox", dropbox.as_path()),
+                (
+                    CloudProvider::Dropbox,
+                    "Dropbox (Business)",
+                    business.as_path()
+                ),
+                (CloudProvider::OneDrive, "OneDrive", onedrive.as_path()),
+                (
+                    CloudProvider::GoogleDrive,
+                    "Google Drive (anna@gmail.com)",
+                    drive.as_path()
+                ),
+                (CloudProvider::Other, "Nextcloud", nextcloud.as_path()),
+            ]
+        );
+        assert_eq!(found[3].account.as_deref(), Some("anna@gmail.com"));
+        assert_eq!(found[4].provider_id, "nextcloud");
+        assert!(found.iter().all(|l| !l.file_provider));
+
+        // OneDrive without a configured folder: the client's default.
+        std::fs::remove_file(home.join(".config/onedrive/config")).unwrap();
+        assert!(!discover_sync_folders(home, None)
+            .iter()
+            .any(|l| l.provider == CloudProvider::OneDrive));
+        let default = mk("OneDrive");
+        assert!(discover_sync_folders(home, None)
+            .iter()
+            .any(|l| l.path == default));
+    }
+
     use super::platform::{DownloadStatus, UbiquityInfo};
     use super::*;
 
