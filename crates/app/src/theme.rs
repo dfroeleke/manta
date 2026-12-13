@@ -690,6 +690,80 @@ fn system_fonts() -> &'static SystemFonts {
     })
 }
 
+/// The text fonts where there is no SF (everything but macOS): the
+/// desktop's own sans-serif at the three weights the UI uses, and its
+/// monospace font, as fontconfig resolves "sans-serif" and "monospace".
+#[cfg(not(target_os = "macos"))]
+struct DesktopFonts {
+    regular: FontData,
+    medium: FontData,
+    semibold: FontData,
+    mono: Option<FontData>,
+}
+
+/// Looked up once (reading the font list takes a moment). `None` without a
+/// usable system font; the fonts built into egui then come first.
+#[cfg(not(target_os = "macos"))]
+fn desktop_fonts() -> &'static Option<DesktopFonts> {
+    static FONTS: OnceLock<Option<DesktopFonts>> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        use fontique::{
+            Attributes, Collection, CollectionOptions, FontStyle, FontWeight, FontWidth,
+            GenericFamily, QueryFamily, QueryStatus, SourceCache, SourceCacheOptions,
+        };
+        let mut collection = Collection::new(CollectionOptions {
+            shared: false,
+            system_fonts: true,
+        });
+        let mut cache = SourceCache::new(SourceCacheOptions::default());
+        let mut pick = |generic: GenericFamily, weight: f32| -> Option<FontData> {
+            let mut query = collection.query(&mut cache);
+            query.set_families([QueryFamily::Generic(generic)]);
+            query.set_attributes(Attributes::new(
+                FontWidth::NORMAL,
+                FontStyle::Normal,
+                FontWeight::new(weight),
+            ));
+            let mut found = None;
+            query.matches_with(|font| {
+                // A text font: fontconfig may list symbol fonts first.
+                if font.charmap().and_then(|c| c.map('a')).is_some() {
+                    found = Some(font.clone());
+                    QueryStatus::Stop
+                } else {
+                    QueryStatus::Continue
+                }
+            });
+            let font = found?;
+            // A variable font gets its weight here; a family of static
+            // files already matched the nearest one.
+            let coords: Vec<([u8; 4], f32)> = font
+                .synthesis
+                .variation_settings()
+                .iter()
+                .map(|(tag, value)| (tag.to_be_bytes(), *value))
+                .collect();
+            let (blob, _) = font.blob.into_raw_parts();
+            let mut data = FontData::from_blob(blob, font.index);
+            if !coords.is_empty() {
+                data.tweak.coords = VariationCoords::new(coords);
+            }
+            Some(data)
+        };
+        let regular = pick(GenericFamily::SansSerif, 400.0)?;
+        let medium = pick(GenericFamily::SansSerif, 500.0).unwrap_or_else(|| regular.clone());
+        let semibold = pick(GenericFamily::SansSerif, 600.0).unwrap_or_else(|| regular.clone());
+        let mono = pick(GenericFamily::Monospace, 400.0);
+        log::info!("text fonts: the desktop's sans-serif and monospace");
+        Some(DesktopFonts {
+            regular,
+            medium,
+            semibold,
+            mono,
+        })
+    })
+}
+
 fn weighted(bytes: &Arc<Vec<u8>>, wght: f32) -> FontData {
     let mut fd = FontData::from_blob(bytes.clone(), 0);
     fd.tweak.coords = VariationCoords::new([(b"wght", wght)]);
@@ -769,7 +843,43 @@ pub fn font_definitions() -> FontDefinitions {
                     mono_key.into_iter().collect(),
                 )
             }
+            #[cfg(target_os = "macos")]
             None => (Vec::new(), Vec::new(), Vec::new(), Vec::new()),
+            // No SF outside macOS. A text font must still come before
+            // Phosphor: the icon font has empty glyphs for a-z (its
+            // ligature names), which would hide every lowercase letter.
+            #[cfg(not(target_os = "macos"))]
+            None => match desktop_fonts() {
+                Some(d) => {
+                    fonts
+                        .font_data
+                        .insert("desktop".into(), Arc::new(d.regular.clone()));
+                    fonts
+                        .font_data
+                        .insert("desktop-medium".into(), Arc::new(d.medium.clone()));
+                    fonts
+                        .font_data
+                        .insert("desktop-semibold".into(), Arc::new(d.semibold.clone()));
+                    let mono_key = d.mono.as_ref().map(|m| {
+                        fonts
+                            .font_data
+                            .insert("desktop-mono".into(), Arc::new(m.clone()));
+                        "desktop-mono".to_string()
+                    });
+                    (
+                        vec!["desktop".into()],
+                        vec!["desktop-medium".into()],
+                        vec!["desktop-semibold".into()],
+                        mono_key.into_iter().collect(),
+                    )
+                }
+                // No system font either: egui's built-in text fonts first.
+                None => {
+                    let prop: Vec<String> = base_prop.first().cloned().into_iter().collect();
+                    let mono: Vec<String> = base_mono.first().cloned().into_iter().collect();
+                    (prop.clone(), prop.clone(), prop, mono)
+                }
+            },
         };
 
     // Chinese UI: the system's Simplified Chinese font (PingFang SC) right

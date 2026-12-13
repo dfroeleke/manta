@@ -5,6 +5,13 @@
 //! parameters named after their `id`). Nothing is sent by Manta itself:
 //! the user sees the form and submits it.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 /// The repository's "new issue" page.
 pub const NEW_ISSUE_URL: &str = "https://github.com/web-workers-com/manta/issues/new";
 

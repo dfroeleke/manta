@@ -18,6 +18,13 @@
 //! ⌘C / ⌘V). Clicking an item queues the command ([`take_commands`]); the
 //! app runs it like the command palette.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static SETTINGS_REQUESTED: AtomicBool = AtomicBool::new(false);

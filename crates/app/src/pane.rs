@@ -3574,6 +3574,8 @@ impl MenuCtx {
 
     /// The Tags submenu's state (tests).
     #[cfg(test)]
+    // Its tests (finder_ux_tests) are macOS only.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn tag_menu(&self) -> Option<&crate::tags::TagMenu> {
         self.tags.as_ref()
     }

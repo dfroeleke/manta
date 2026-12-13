@@ -61,6 +61,11 @@ objc2-quick-look-thumbnailing = { version = "0.3.2", default-features = false, f
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGBitmapContext", "CGContext", "CGImage", "CGColorSpace"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
 
+# The desktop's text fonts where there is no SF (theme.rs); the version
+# egui_system_font_provider already brings in.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+fontique = "0.11"
+
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }
 egui-wgpu = "0.37"

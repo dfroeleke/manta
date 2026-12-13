@@ -65,12 +65,22 @@ pub fn is_read_only(path: &Path) -> bool {
         return false;
     };
     // SAFETY: statfs fills the zeroed struct; c is a valid C string.
+    #[cfg(target_os = "macos")]
     unsafe {
         let mut st: libc::statfs = std::mem::zeroed();
         if libc::statfs(c.as_ptr(), &mut st) != 0 {
             return false;
         }
         st.f_flags & (libc::MNT_RDONLY as u32) != 0
+    }
+    // SAFETY: statvfs fills the zeroed struct; c is a valid C string.
+    #[cfg(not(target_os = "macos"))]
+    unsafe {
+        let mut st: libc::statvfs = std::mem::zeroed();
+        if libc::statvfs(c.as_ptr(), &mut st) != 0 {
+            return false;
+        }
+        st.f_flag & libc::ST_RDONLY != 0
     }
 }
 
@@ -197,7 +207,21 @@ fn rename_swap(a: &Path, b: &Path) -> std::io::Result<()> {
     let ca = CString::new(a.as_os_str().as_bytes())?;
     let cb = CString::new(b.as_os_str().as_bytes())?;
     // SAFETY: valid C strings.
-    if unsafe { libc::renamex_np(ca.as_ptr(), cb.as_ptr(), libc::RENAME_SWAP) } == 0 {
+    #[cfg(target_os = "macos")]
+    let rc = unsafe { libc::renamex_np(ca.as_ptr(), cb.as_ptr(), libc::RENAME_SWAP) };
+    // Linux: renameat2(RENAME_EXCHANGE) is the same atomic exchange.
+    // SAFETY: valid C strings.
+    #[cfg(target_os = "linux")]
+    let rc = unsafe {
+        libc::renameat2(
+            libc::AT_FDCWD,
+            ca.as_ptr(),
+            libc::AT_FDCWD,
+            cb.as_ptr(),
+            libc::RENAME_EXCHANGE,
+        )
+    };
+    if rc == 0 {
         Ok(())
     } else {
         Err(std::io::Error::last_os_error())

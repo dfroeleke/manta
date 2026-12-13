@@ -641,12 +641,16 @@ mod tests {
         write(&l, &root.join(".dotfile"), b"x");
         write(&l, &root.join("Ünïcødé ✓.md"), b"abc");
         write(&l, &root.join("flagged"), b"x");
-        let flagged = root.join("flagged");
-        assert!(std::process::Command::new("chflags")
-            .args(["hidden", flagged.as_str()])
-            .status()
-            .unwrap()
-            .success());
+        // The hidden file flag (`chflags hidden`) is a macOS thing.
+        #[cfg(target_os = "macos")]
+        {
+            let flagged = root.join("flagged");
+            assert!(std::process::Command::new("chflags")
+                .args(["hidden", flagged.as_str()])
+                .status()
+                .unwrap()
+                .success());
+        }
         fs::set_permissions(
             root.join("Ünïcødé ✓.md").as_str(),
             fs::Permissions::from_mode(0o640),
@@ -693,6 +697,7 @@ mod tests {
             assert_eq!(g.modified, w.modified, "{}", g.name);
         }
         let by = |n: &str| got.iter().find(|e| e.name == n).unwrap();
+        #[cfg(target_os = "macos")]
         assert!(by("flagged").hidden);
         assert!(by(".dotfile").hidden);
         assert_eq!(by("link-to-dir").kind, EntryKind::Directory);

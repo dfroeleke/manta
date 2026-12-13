@@ -253,9 +253,14 @@ fn crash_child(
         ])
         .env("MANTA_CRASH_CHILD", mode)
         .env("HOME", &home_path)
+        .env_remove("XDG_DATA_HOME")
         .output()
         .unwrap();
+    #[cfg(target_os = "macos")]
     let logs = home_path.join("Library/Logs/Manta");
+    // Elsewhere the logs live in the data folder (`logging::log_path`).
+    #[cfg(not(target_os = "macos"))]
+    let logs = home_path.join(".local/share/Manta/logs");
     let reports = reports(&logs)
         .into_iter()
         .map(|p| {

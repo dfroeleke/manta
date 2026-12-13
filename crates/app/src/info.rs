@@ -24,6 +24,13 @@
 //! System lookups (Spotlight attributes, apps) go through [`InfoSystem`];
 //! tests use a fake.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -338,12 +345,21 @@ pub fn set_flag(path: &Path, flag: u32, on: bool) -> std::io::Result<()> {
     }
     let c = std::ffi::CString::new(path.as_os_str().as_bytes())
         .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
-    // SAFETY: a valid C string; `lchflags` doesn't follow symlinks.
-    let r = unsafe { libc::lchflags(c.as_ptr(), new as _) };
-    if r != 0 {
-        return Err(std::io::Error::last_os_error());
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: a valid C string; `lchflags` doesn't follow symlinks.
+        let r = unsafe { libc::lchflags(c.as_ptr(), new as _) };
+        if r != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
     }
-    Ok(())
+    // BSD file flags don't exist elsewhere (`flags` always reads 0 there).
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = c;
+        Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
+    }
 }
 
 /// Read everything an Info window shows about a local item.

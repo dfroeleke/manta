@@ -321,6 +321,8 @@ fn os_versions() {
     assert!(OsVersion::parse("").is_none());
     assert!(OsVersion::parse("11.x").is_none());
     assert!(OsVersion::parse("-1").is_none());
+    // `sw_vers` exists on macOS only.
+    #[cfg(target_os = "macos")]
     assert!(crate::check::macos_version().is_some());
 }
 

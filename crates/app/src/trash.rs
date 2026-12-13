@@ -15,6 +15,13 @@
 //!
 //! The app holds a [`SharedTrasher`] so tests can swap in a fake.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

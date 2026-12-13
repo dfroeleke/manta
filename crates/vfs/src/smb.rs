@@ -247,6 +247,8 @@ impl Mounter for NetFsMounter {
 }
 
 /// NetFS / errno result codes of a failed mount.
+// The NetFS mounter is the only caller outside the tests.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn mount_error(code: i32, req: &MountRequest) -> VfsError {
     let what = req.url();
     match code {

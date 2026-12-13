@@ -24,6 +24,13 @@
 //! frame: when the main loop draws again ([`survived`]), the app went on
 //! and the report is deleted again.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 use std::ffi::CStr;
 use std::io::Write;
 use std::path::{Path, PathBuf};

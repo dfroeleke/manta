@@ -110,23 +110,29 @@ fn finds_programs_and_their_interpreters() {
         Some(dir.join("./run.sh"))
     );
     assert_eq!(resolve_program("missing.sh", dir, &path_var), None);
-    assert_eq!(
-        resolve_program("sh", dir, &path_var),
-        Some(PathBuf::from("/bin/sh"))
-    );
+    // macOS has `sh` in /bin only; a merged-/usr Linux finds it in
+    // /usr/bin first.
+    let sh = if cfg!(target_os = "macos") || !Path::new("/usr/bin/sh").exists() {
+        PathBuf::from("/bin/sh")
+    } else {
+        PathBuf::from("/usr/bin/sh")
+    };
+    assert_eq!(resolve_program("sh", dir, &path_var), Some(sh.clone()));
 
     let t = exec_targets(&script, &path_var);
     assert!(
         t.contains(&script) && t.contains(&PathBuf::from("/bin/sh")),
         "{t:?}"
     );
+    // Only macOS's /bin/sh re-executes bash.
+    #[cfg(target_os = "macos")]
     assert!(
         t.contains(&PathBuf::from("/bin/bash")),
         "sh hands over to bash: {t:?}"
     );
     let t = exec_targets(&env_script, &path_var);
     assert!(t.contains(&PathBuf::from("/usr/bin/env")), "{t:?}");
-    assert!(t.contains(&PathBuf::from("/bin/sh")), "{t:?}");
+    assert!(t.contains(&sh), "{t:?}");
 }
 
 #[test]

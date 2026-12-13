@@ -6,6 +6,13 @@
 //! Spotlight is a fake (`FakeSpotlight`), Get Info's system lookups too.
 //! `render_finder_features` writes PNGs to `$MANTA_RENDER_DIR/finder`.
 
+// Linux port: parts of this module are only used by the macOS code paths.
+// Their Linux counterparts come with docs/linux-port.md, package 5.
+#![cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, unused_imports, unused_variables, unused_mut)
+)]
+
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};

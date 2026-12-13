@@ -744,6 +744,8 @@ pub(crate) mod platform {
 
     use manta_core::{VfsError, VfsResult};
 
+    // Never built here (`ubiquity_info` is `None`), only matched on.
+    #[allow(dead_code)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum DownloadStatus {
         NotDownloaded,
