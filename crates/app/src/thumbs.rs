@@ -201,7 +201,16 @@ pub fn method_for(e: &Entry) -> Option<Method> {
             | FileKind::Spreadsheet
             | FileKind::Presentation
     );
-    (ql && cfg!(target_os = "macos")).then_some(Method::QuickLook)
+    if !ql {
+        return None;
+    }
+    // Outside macOS "Quick Look" is the desktop's thumbnailer for the
+    // file's type, where one is installed (`desktop_thumbs.rs`).
+    #[cfg(not(target_os = "macos"))]
+    if !crate::desktop_thumbs::can_thumbnail(std::path::Path::new(&e.name)) {
+        return None;
+    }
+    Some(Method::QuickLook)
 }
 
 /// Where the file's bytes come from.
@@ -818,9 +827,15 @@ fn quicklook(path: &Path, px: u32, icon: bool) -> Result<image::RgbaImage, Strin
     }
 }
 
+/// Outside macOS: the desktop's thumbnailers. Icons of apps and file
+/// types are a Quick Look service without a counterpart; Manta's own
+/// symbols stay.
 #[cfg(not(target_os = "macos"))]
-fn quicklook(_path: &Path, _px: u32, _icon: bool) -> Result<image::RgbaImage, String> {
-    Err("Quick Look is macOS only".into())
+fn quicklook(path: &Path, px: u32, icon: bool) -> Result<image::RgbaImage, String> {
+    if icon {
+        return Err("system icons are macOS only".into());
+    }
+    crate::desktop_thumbs::thumbnail(path, px)
 }
 
 /// Draw a CGImage into an RGBA buffer (un-premultiplied for `image`).

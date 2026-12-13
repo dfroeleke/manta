@@ -13,6 +13,8 @@ mod conflict_dialog;
 mod containers;
 mod crash;
 mod default_viewer;
+#[cfg(not(target_os = "macos"))]
+mod desktop_thumbs;
 mod dialogs;
 mod favorites;
 mod feedback;
