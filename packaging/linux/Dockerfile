@@ -21,6 +21,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xvfb xauth x11-utils xdotool imagemagick \
         libgl1 libegl1 libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 \
         dbus dbus-x11 fonts-dejavu-core \
+        zsh \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work
+
+# Testserver für die Netzwerk-Backends (crates/vfs/tests): sshd für SFTP,
+# Apache mit mod_dav für WebDAV, vsftpd für FTP/FTPS, Samba für SMB und
+# MinIO für S3. Sie laufen nur während der Tests, unprivilegiert auf
+# 127.0.0.1 und einem freien Port.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        openssh-server openssh-client \
+        apache2 apache2-utils \
+        vsftpd openssl \
+        samba smbclient \
+        procps locales \
+    && rm -rf /var/lib/apt/lists/* \
+    && sed -i 's/^# *\(de_DE.UTF-8\|en_US.UTF-8\)/\1/' /etc/locale.gen && locale-gen
+# S3: MinIO wird nicht mehr öffentlich ausgeliefert (weder als Download noch
+# als Image). RustFS ist MinIO-kompatibel; minio-shim.sh gibt ihm den Namen
+# und die Aufrufe, die die Tests erwarten. RustFS ist gegen musl gebaut.
+RUN apt-get update && apt-get install -y --no-install-recommends musl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=rustfs/rustfs:latest /usr/bin/rustfs /usr/local/bin/rustfs
+COPY minio-shim.sh /usr/local/bin/minio
+RUN chmod 755 /usr/local/bin/minio
+
+# SMB auf Linux läuft über GVfs (gio mount, wie Nemo und Nautilus): dafür
+# die Daemons und FUSE. Die SMB-Tests brauchen zusätzlich /dev/fuse im
+# Container (scripts/linux-docker.sh reicht es durch, wenn LINUX_FUSE=1).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gvfs gvfs-backends gvfs-daemons gvfs-fuse libglib2.0-bin fuse3 \
+    && rm -rf /var/lib/apt/lists/*

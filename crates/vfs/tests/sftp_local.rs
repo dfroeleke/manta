@@ -53,8 +53,17 @@ impl Drop for Sshd {
                 .args(["-KILL", &pid.to_string()])
                 .status();
         }
+        // procps' kill (Linux) needs "--" before a process group: without
+        // it, it took "-<pgid>" for an option and signalled every process
+        // of the user, this test included.
+        #[cfg(target_os = "macos")]
         let _ = Command::new("kill")
             .args(["-KILL", &format!("-{}", self.child.id())])
+            .status();
+        #[cfg(not(target_os = "macos"))]
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{}", self.child.id())])
+            .stderr(Stdio::null())
             .status();
         let _ = self.child.wait();
     }

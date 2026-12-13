@@ -430,12 +430,33 @@ pub struct RemoteSpawn {
     pub start_dir: String,
 }
 
-/// The user's login shell: `$SHELL`, else `/bin/zsh`.
+/// The user's login shell: `$SHELL`, else `/bin/zsh` on macOS (its
+/// default) and the first of bash, zsh and sh that exists elsewhere.
 pub fn default_shell() -> PathBuf {
     std::env::var_os("SHELL")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute() && p.exists())
-        .unwrap_or_else(|| PathBuf::from("/bin/zsh"))
+        .unwrap_or_else(fallback_shell)
+}
+
+#[cfg(target_os = "macos")]
+fn fallback_shell() -> PathBuf {
+    PathBuf::from("/bin/zsh")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn fallback_shell() -> PathBuf {
+    [
+        "/bin/bash",
+        "/usr/bin/bash",
+        "/bin/zsh",
+        "/usr/bin/zsh",
+        "/bin/sh",
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .find(|p| p.exists())
+    .unwrap_or_else(|| PathBuf::from("/bin/sh"))
 }
 
 /// How long we wait for the first prompt marker before treating the shell

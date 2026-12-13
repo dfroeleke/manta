@@ -91,6 +91,12 @@ fn main() -> eframe::Result {
     // that launched us) once AppKit is about to finish launching.
     #[cfg(target_os = "macos")]
     default_viewer::native::register();
+    // Elsewhere folders and files come as arguments (`manta ~/Downloads`,
+    // a desktop entry's `%U`): folders open, files are shown in theirs.
+    #[cfg(not(target_os = "macos"))]
+    for req in default_viewer::requests_from_args(std::env::args_os().skip(1)) {
+        default_viewer::push_request(req);
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Manta")
