@@ -196,10 +196,162 @@ pub trait Spotlight: Send + Sync {
         cancel: Arc<AtomicBool>,
         found: &mut dyn FnMut(PathBuf) -> bool,
     ) -> Result<(), String>;
+
+    /// Where there is no Spotlight: items anywhere on this computer whose
+    /// name may match `name` (the caller checks each name again). `None`:
+    /// this is Spotlight, use [`Spotlight::search`].
+    fn search_names(
+        &self,
+        _name: &str,
+        _cancel: Arc<AtomicBool>,
+        _found: &mut dyn FnMut(PathBuf) -> bool,
+    ) -> Option<Result<(), String>> {
+        None
+    }
+}
+
+/// The whole-computer search where there is no Spotlight (Linux): the
+/// `locate` database (plocate or mlocate), which knows every file's name;
+/// without it, a walk through the home folder. Names only, no contents.
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(test, allow(dead_code))]
+pub struct LocateSearch {
+    /// The `locate` program; `None` looks for `plocate` and `locate`.
+    pub program: Option<PathBuf>,
+    /// The folder walked when there is no `locate`.
+    pub home: Option<PathBuf>,
+}
+
+#[cfg(not(target_os = "macos"))]
+impl Default for LocateSearch {
+    fn default() -> Self {
+        LocateSearch {
+            program: None,
+            home: dirs::home_dir(),
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+impl LocateSearch {
+    /// At most this many names are taken from `locate`.
+    const LIMIT: usize = 20_000;
+
+    fn locate_program(&self) -> Option<PathBuf> {
+        if let Some(p) = &self.program {
+            return p.exists().then(|| p.clone());
+        }
+        ["plocate", "locate"].iter().find_map(|name| {
+            ["/usr/bin", "/bin", "/usr/local/bin"]
+                .iter()
+                .map(|d| Path::new(d).join(name))
+                .find(|p| p.exists())
+        })
+    }
+
+    /// `locate -0 -i -b <name>`: a substring of the name, or with `*` / `?`
+    /// a pattern for the whole name, like Manta's own matching.
+    fn locate(
+        program: &Path,
+        name: &str,
+        cancel: &AtomicBool,
+        found: &mut dyn FnMut(PathBuf) -> bool,
+    ) -> Result<(), String> {
+        use std::os::unix::ffi::OsStrExt;
+        let mut child = std::process::Command::new(program)
+            .args(["-0", "-i", "-b", "-l", &Self::LIMIT.to_string(), "--", name])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("locate: {e}"))?;
+        let stdout = child.stdout.take().ok_or("locate: no output")?;
+        let mut r = std::io::BufReader::new(stdout);
+        let mut buf = Vec::new();
+        loop {
+            buf.clear();
+            match r.read_until(0, &mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            if buf.last() == Some(&0) {
+                buf.pop();
+            }
+            if buf.is_empty() {
+                continue;
+            }
+            let path = PathBuf::from(std::ffi::OsStr::from_bytes(&buf));
+            if cancel.load(Ordering::Relaxed) || !found(path) {
+                let _ = child.kill();
+                break;
+            }
+        }
+        let _ = child.wait();
+        Ok(())
+    }
+
+    /// Every item below `root`, folder by folder (hidden folders and
+    /// symlinks are not entered). The caller filters by name.
+    fn walk(root: &Path, cancel: &AtomicBool, found: &mut dyn FnMut(PathBuf) -> bool) {
+        let mut dirs = vec![root.to_path_buf()];
+        while let Some(dir) = dirs.pop() {
+            let Ok(rd) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for e in rd.filter_map(Result::ok) {
+                if cancel.load(Ordering::Relaxed) {
+                    return;
+                }
+                let path = e.path();
+                let hidden = e.file_name().to_string_lossy().starts_with('.');
+                if !hidden && e.file_type().is_ok_and(|t| t.is_dir()) {
+                    dirs.push(path.clone());
+                }
+                if !found(path) {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+impl Spotlight for LocateSearch {
+    /// Spotlight queries (tags, contents) have no counterpart here.
+    fn search(
+        &self,
+        _query: &str,
+        _only_in: Option<&Path>,
+        _cancel: Arc<AtomicBool>,
+        _found: &mut dyn FnMut(PathBuf) -> bool,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn search_names(
+        &self,
+        name: &str,
+        cancel: Arc<AtomicBool>,
+        found: &mut dyn FnMut(PathBuf) -> bool,
+    ) -> Option<Result<(), String>> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Some(Ok(()));
+        }
+        Some(match self.locate_program() {
+            Some(program) => Self::locate(&program, name, &cancel, found),
+            None => {
+                if let Some(home) = &self.home {
+                    Self::walk(home, &cancel, found);
+                }
+                Ok(())
+            }
+        })
+    }
 }
 
 /// `/usr/bin/mdfind -0`, killed when cancelled.
-#[cfg_attr(test, allow(dead_code))]
+#[cfg_attr(any(test, not(target_os = "macos")), allow(dead_code))]
 pub struct MdFind;
 
 impl Spotlight for MdFind {
@@ -563,12 +715,23 @@ fn run_spotlight(
     let mut batch = Vec::new();
     let mut last = Instant::now();
     let mut more = true;
-    spotlight.search(&query, None, cancel.clone(), &mut |p| {
+    // Without Spotlight the search goes by name; the names it hands over
+    // are candidates and are matched here like in a folder.
+    let terms = Terms::of(&spec.query);
+    let by_name = std::cell::Cell::new(false);
+    let mut take = |p: PathBuf| {
         // Hidden items (Spotlight leaves hidden folders out by itself).
         let hidden = p
             .file_name()
             .is_some_and(|n| n.to_string_lossy().starts_with('.'));
         if hidden && !spec.show_hidden {
+            return true;
+        }
+        if by_name.get()
+            && !p
+                .file_name()
+                .is_some_and(|n| terms.name.matches(&n.to_string_lossy()))
+        {
             return true;
         }
         let name = p.to_string_lossy().into_owned();
@@ -580,7 +743,15 @@ fn run_spotlight(
             last = Instant::now();
         }
         more && !cancel.load(Ordering::Relaxed)
-    })?;
+    };
+    by_name.set(true);
+    match spotlight.search_names(&terms.raw_name, cancel.clone(), &mut take) {
+        Some(result) => result?,
+        None => {
+            by_name.set(false);
+            spotlight.search(&query, None, cancel.clone(), &mut take)?;
+        }
+    }
     if more {
         out.send(batch);
     }
@@ -1221,6 +1392,84 @@ mod tests {
         let q = fake.queries.lock().unwrap();
         assert_eq!(q.len(), 1);
         assert!(q[0].0.contains("kMDItemTextContent"), "{}", q[0].0);
+    }
+
+    /// Without Spotlight "This Mac" (shown as "This Computer") goes by
+    /// name through `locate`: its hits are matched again like in a folder,
+    /// vanished and hidden ones are dropped.
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn this_computer_goes_through_locate() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let tmp = tree();
+        std::fs::write(tmp.path().join("docs/.report.swp"), b"x").unwrap();
+        // A stand-in for locate: prints its last argument (the name asked
+        // for) to a file and four paths, NUL-separated.
+        let asked = tmp.path().join("asked.txt");
+        let script = tmp.path().join("locate.sh");
+        let p = |rel: &str| tmp.path().join(rel).to_string_lossy().into_owned();
+        std::fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\nfor a; do last=$a; done\nprintf '%s' \"$last\" > '{}'\n\
+                 printf '%s\\0' '{}' '{}' '{}' '{}'\n",
+                asked.display(),
+                p("docs/report.pdf"),
+                p("missing-report.pdf"),
+                p("docs/.report.swp"),
+                p("docs"),
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let locate: Arc<dyn Spotlight> = Arc::new(LocateSearch {
+            program: Some(script),
+            home: None,
+        });
+        let ctx = egui::Context::default();
+        let mut sp = spec(tmp.path(), "report", false);
+        sp.scope = Scope::Mac;
+        let mut s = Search::start(sp, &ctx, locate);
+        let hits = s.wait(Duration::from_secs(10));
+        // "docs" came from locate but its name doesn't match.
+        assert_eq!(names(&hits), vec![p("docs/report.pdf")]);
+        assert_eq!(std::fs::read_to_string(&asked).unwrap(), "report");
+    }
+
+    /// No `locate`: the home folder is walked instead.
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn this_computer_walks_home_without_locate() {
+        let tmp = tree();
+        std::fs::create_dir_all(tmp.path().join(".cache/deep")).unwrap();
+        std::fs::write(tmp.path().join(".cache/deep/report-cache.bin"), b"x").unwrap();
+        let walker: Arc<dyn Spotlight> = Arc::new(LocateSearch {
+            program: Some(tmp.path().join("no-such-locate")),
+            home: Some(tmp.path().to_path_buf()),
+        });
+        let ctx = egui::Context::default();
+        let mut sp = spec(tmp.path(), "REPORT", false);
+        sp.scope = Scope::Mac;
+        let mut s = Search::start(sp, &ctx, walker);
+        let mut found = names(&s.wait(Duration::from_secs(10)));
+        found.sort();
+        // Everything named *report* below home, but nothing from the
+        // hidden folder.
+        assert!(!found.is_empty());
+        assert!(
+            found.iter().all(|n| n.to_lowercase().contains("report")),
+            "{found:?}"
+        );
+        assert!(found.iter().all(|n| !n.contains(".cache")), "{found:?}");
+        assert!(
+            found.contains(
+                &tmp.path()
+                    .join("docs/report.pdf")
+                    .to_string_lossy()
+                    .into_owned()
+            ),
+            "{found:?}"
+        );
     }
 
     #[test]

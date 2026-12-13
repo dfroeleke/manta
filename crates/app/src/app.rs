@@ -611,9 +611,14 @@ fn default_spotlight() -> Arc<dyn crate::search::Spotlight> {
     {
         Arc::new(crate::search::FakeSpotlight::default())
     }
-    #[cfg(not(test))]
+    #[cfg(all(not(test), target_os = "macos"))]
     {
         Arc::new(crate::search::MdFind)
+    }
+    // No Spotlight elsewhere: `locate`, or a walk through the home folder.
+    #[cfg(all(not(test), not(target_os = "macos")))]
+    {
+        Arc::new(crate::search::LocateSearch::default())
     }
 }
 
