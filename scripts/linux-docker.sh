@@ -50,5 +50,5 @@ exec docker run --rm --init $FUSE $SOCKET ${LINUX_DOCKER_ARGS:-} \
     -e USER=manta -e LOGNAME=manta \
     -e XDG_RUNTIME_DIR="/work/$STATE/xdg-run" \
     -e CARGO_TERM_COLOR=never \
-    -e SMOKE_WAIT -e SMOKE_BIN -e SMOKE_LANG -e SMOKE_PRE -e SMOKE_KEYS \
+    -e SMOKE_WAIT -e SMOKE_BIN -e SMOKE_LANG -e SMOKE_PRE -e SMOKE_KEYS -e SMOKE_SCREEN \
     "$IMAGE" "$@"

@@ -64,6 +64,9 @@ mod mac;
 #[cfg(target_os = "macos")]
 #[cfg_attr(test, allow(dead_code))]
 pub mod selftest;
+#[cfg(not(target_os = "macos"))]
+#[cfg_attr(test, allow(dead_code))]
+mod x11;
 
 /// Downloads one remote item to the given local path (file or folder).
 /// Runs on a background thread; must block until done.
@@ -476,9 +479,11 @@ fn platform_begin(items: Vec<DragItem>) -> bool {
     true
 }
 
+/// X11: the drag goes on as an XDND drag (`x11.rs`); `false` on Wayland
+/// and for items that aren't local.
 #[cfg(all(not(target_os = "macos"), not(test)))]
-fn platform_begin(_items: Vec<DragItem>) -> bool {
-    false
+fn platform_begin(items: Vec<DragItem>) -> bool {
+    x11::begin(items)
 }
 
 /// Phase of the drag-out trigger.

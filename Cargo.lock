@@ -2804,6 +2804,7 @@ dependencies = [
  "sys-locale",
  "tar",
  "tempfile",
+ "x11rb",
  "zip",
 ]
 

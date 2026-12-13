@@ -65,6 +65,9 @@ objc2-core-foundation = { version = "0.3.2", default-features = false, features 
 # egui_system_font_provider already brings in.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 fontique = "0.11"
+# Drag out to other programs on X11 (native_drag/x11.rs): the XDND source
+# side on a connection of our own. The version winit already brings in.
+x11rb = "0.13"
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }

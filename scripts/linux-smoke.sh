@@ -10,6 +10,7 @@
 #   SMOKE_WAIT   Sekunden bis zum Foto (Vorgabe 12)
 #   SMOKE_BIN    Programm im Container (Vorgabe /work/target/debug/manta)
 #   SMOKE_LANG   Sprache, z. B. de_DE.UTF-8 (Vorgabe en_US.UTF-8)
+#   SMOKE_SCREEN Bildschirm des virtuellen X-Servers (Vorgabe 1400x900x24)
 #   SMOKE_PRE    Shell-Befehle vor dem Start (z. B. Einstellungen ablegen)
 #   SMOKE_KEYS   Shell-Befehle nach dem Start, vor dem Foto (xdotool …)
 #
@@ -23,7 +24,7 @@ exec scripts/linux-docker.sh sh -c '
     export HOME=/tmp/smoke-home XDG_RUNTIME_DIR=/tmp/smoke-run
     mkdir -p "$HOME" "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
     export LANG="${SMOKE_LANG:-en_US.UTF-8}" LC_ALL="${SMOKE_LANG:-en_US.UTF-8}"
-    Xvfb :99 -screen 0 1400x900x24 -nolisten tcp >/dev/null 2>&1 &
+    Xvfb :99 -screen 0 "${SMOKE_SCREEN:-1400x900x24}" -nolisten tcp >/dev/null 2>&1 &
     sleep 2
     export DISPLAY=:99
     eval "${SMOKE_PRE:-:}"
