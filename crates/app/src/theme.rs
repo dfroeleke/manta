@@ -699,6 +699,8 @@ struct DesktopFonts {
     medium: FontData,
     semibold: FontData,
     mono: Option<FontData>,
+    /// A Nerd Font or Powerline font, for the glyphs of shell prompts.
+    prompt: Option<FontData>,
 }
 
 /// Looked up once (reading the font list takes a moment). `None` without a
@@ -754,12 +756,62 @@ fn desktop_fonts() -> &'static Option<DesktopFonts> {
         let medium = pick(GenericFamily::SansSerif, 500.0).unwrap_or_else(|| regular.clone());
         let semibold = pick(GenericFamily::SansSerif, 600.0).unwrap_or_else(|| regular.clone());
         let mono = pick(GenericFamily::Monospace, 400.0);
+        // Shell prompts such as powerlevel10k and starship draw with the
+        // private-use glyphs of a Nerd Font or Powerline font. The desktop's
+        // monospace font has none of them, and the next font in the chain
+        // is Phosphor, whose icons sit on the same code points: the prompt
+        // would show random icons. An installed font that has the glyphs
+        // goes in between.
+        let mut names: Vec<String> = collection
+            .family_names()
+            .filter(|n| {
+                let n = n.to_lowercase();
+                n.contains("nerd")
+                    || n.ends_with(" nf")
+                    || n.contains(" nf ")
+                    || n.contains("powerline")
+            })
+            .map(str::to_owned)
+            .collect();
+        // Monospaced variants first ("… Mono", "MesloLGS NF"), then by name
+        // so the choice is the same on every start.
+        names.sort_by_key(|n| {
+            let l = n.to_lowercase();
+            (!(l.contains("mono") || l.contains("meslo")), l)
+        });
+        let mut prompt = None;
+        for name in &names {
+            let mut query = collection.query(&mut cache);
+            query.set_families([QueryFamily::Named(name.as_str())]);
+            query.set_attributes(Attributes::new(
+                FontWidth::NORMAL,
+                FontStyle::Normal,
+                FontWeight::new(400.0),
+            ));
+            let mut found = None;
+            query.matches_with(|font| {
+                // U+E0B0: the Powerline arrow every such prompt uses.
+                if font.charmap().and_then(|c| c.map('\u{e0b0}')).is_some() {
+                    found = Some(font.clone());
+                    QueryStatus::Stop
+                } else {
+                    QueryStatus::Continue
+                }
+            });
+            if let Some(font) = found {
+                let (blob, _) = font.blob.into_raw_parts();
+                prompt = Some(FontData::from_blob(blob, font.index));
+                log::info!("terminal prompt glyphs: {name}");
+                break;
+            }
+        }
         log::info!("text fonts: the desktop's sans-serif and monospace");
         Some(DesktopFonts {
             regular,
             medium,
             semibold,
             mono,
+            prompt,
         })
     })
 }
@@ -866,11 +918,20 @@ pub fn font_definitions() -> FontDefinitions {
                             .insert("desktop-mono".into(), Arc::new(m.clone()));
                         "desktop-mono".to_string()
                     });
+                    let mut mono: Vec<String> = mono_key.into_iter().collect();
+                    // Before Phosphor (see `desktop_fonts`), and only when
+                    // there is a text font in front of it.
+                    if let (Some(p), false) = (&d.prompt, mono.is_empty()) {
+                        fonts
+                            .font_data
+                            .insert("desktop-prompt".into(), Arc::new(p.clone()));
+                        mono.push("desktop-prompt".into());
+                    }
                     (
                         vec!["desktop".into()],
                         vec!["desktop-medium".into()],
                         vec!["desktop-semibold".into()],
-                        mono_key.into_iter().collect(),
+                        mono,
                     )
                 }
                 // No system font either: egui's built-in text fonts first.
