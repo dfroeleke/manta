@@ -1,0 +1,5 @@
+#!/bin/sh
+# Startet Manta aus dem AppImage. $APPIMAGE (vom Startprogramm gesetzt)
+# bleibt erhalten: Daran erkennt der Updater, welche Datei er austauscht.
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/manta" "$@"

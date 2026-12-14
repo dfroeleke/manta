@@ -62,3 +62,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Container (MANTA_TEST_CONTAINERS=1) sprechen den Docker-Dienst des
 # Rechners an, wenn LINUX_DOCKER_SOCKET=1 dessen Socket durchreicht.
 COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
+
+# AppImage (scripts/linux-appimage.sh): squashfs-tools packt den Inhalt,
+# davor kommt das statische Startprogramm des AppImage-Projekts
+# (type2-runtime). Mehr braucht ein AppImage nicht; appimagetool ist selbst
+# ein AppImage und bräuchte FUSE im Container.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        squashfs-tools desktop-file-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL -o /usr/local/share/appimage-runtime-x86_64 \
+        https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 \
+    && chmod 644 /usr/local/share/appimage-runtime-x86_64 \
+    && sha256sum /usr/local/share/appimage-runtime-x86_64
