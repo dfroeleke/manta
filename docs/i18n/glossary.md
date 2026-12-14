@@ -1584,6 +1584,16 @@ Short UI terms only (menus, commands, buttons, settings labels, dialog titles, s
 | `term.settings.option_meta` | Use Option as Meta key | Wahltaste als Meta-Taste verwenden | 将 Option 键用作 Meta 键 | Usar Opción como tecla Meta | Utiliser Option comme touche Méta | Usa Opzione come tasto Meta | Использовать Option как клавишу Meta |
 | `term.settings.follow` | Pane follows terminal cd | Bereich folgt „cd“ im Terminal | 面板跟随终端 cd | El panel sigue a cd del terminal | La sous-fenêtre suit « cd » du terminal | Il pannello segue “cd” nel terminale | Панель следует за cd в Терминале |
 | `term.settings.show_actions` | Show file actions in terminal | Dateiaktionen im Terminal zeigen | 在终端中显示文件操作 | Mostrar acciones de archivo en el terminal | Afficher les actions sur fichier dans le terminal | Mostra azioni sui file nel terminale | Показывать действия с файлами в Терминале |
+| `term.settings.colors` | Colors | Farben | 颜色 | Colores | Couleurs | Colori | Цвета |
+| `term.settings.colors.custom` | Use custom colors | Eigene Farben verwenden | 使用自定颜色 | Usar colores propios | Utiliser des couleurs personnalisées | Usa colori personalizzati | Использовать свои цвета |
+| `term.settings.colors.text` | Text | Schrift | 文本 | Texto | Texte | Testo | Текст |
+| `term.settings.colors.background` | Background | Hintergrund | 背景 | Fondo | Arrière-plan | Sfondo | Фон |
+| `term.settings.colors.cursor` | Cursor | Einfügemarke | 光标 | Cursor de texto | Curseur | Cursore | Курсор |
+| `term.settings.colors.normal` | Normal colors | Normale Farben | 普通颜色 | Colores normales | Couleurs normales | Colori normali | Обычные цвета |
+| `term.settings.colors.bright` | Bright colors | Helle Farben | 明亮颜色 | Colores brillantes | Couleurs vives | Colori brillanti | Яркие цвета |
+| `term.settings.colors.bold_bright` | Show bold text in bright colors | Fette Schrift in hellen Farben zeigen | 用明亮颜色显示粗体文本 | Mostrar el texto en negrita con colores brillantes | Afficher le texte en gras avec les couleurs vives | Mostra il testo in grassetto con i colori brillanti | Показывать жирный текст яркими цветами |
+| `term.settings.colors.bold_color` | Separate color for bold text | Eigene Farbe für fette Schrift | 粗体文本使用单独的颜色 | Color propio para el texto en negrita | Couleur distincte pour le texte en gras | Colore separato per il testo in grassetto | Отдельный цвет для жирного текста |
+| `term.settings.colors.import` | Import from GNOME Terminal | Aus GNOME Terminal übernehmen | 从 GNOME 终端导入 | Importar de GNOME Terminal | Importer depuis GNOME Terminal | Importa da GNOME Terminal | Импортировать из GNOME Terminal |
 | `term.more` | … (+{n} more) | … (+{n} weitere) | …（另有 {n} 个） | … (+{n} más) | … (+{n} autres) | … (+{n} altri) | … (еще +{n}) |
 | `term.verb.copy` | copy | kopieren | 拷贝 | copiar | copier | copia | копировать |
 | `term.verb.move` | move | bewegen | 移动 | mover | déplacer | sposta | переместить |
