@@ -122,6 +122,41 @@ On macOS versions before macOS 15, Control-click Manta in Finder and choose **Op
 You only need to do this once. See
 [Getting Started](docs/manual/en/01-erste-schritte.md#gatekeeper) in the manual.
 
+## Linux
+
+This branch (`linux-port`) adds a Linux version of Manta, built and checked for Linux Mint 22
+and Ubuntu 24.04 (X11, x86-64). It is a separate port, not made by Manta's author: please
+don't report its bugs to the original project.
+
+```sh
+scripts/linux-appimage.sh         # → dist/Manta-<version>-x86_64.AppImage (built in Docker)
+scripts/linux-appimage-test.sh    # start test in a fresh Ubuntu 24.04 container
+scripts/linux-check.sh            # cargo fmt, clippy and all tests, in Docker
+```
+
+Nothing is installed on your machine: the Rust toolchain, the libraries and the test servers
+(sshd, Apache, vsftpd, Samba, an S3 server, GNOME Keyring) live in the image described by
+`packaging/linux/Dockerfile`; `scripts/linux-docker.sh <command>` runs any command in it.
+
+To use it, make the AppImage executable and start it (`chmod +x Manta-*.AppImage`). What differs
+on Linux:
+
+- **Symbol style.** Linux shows key names (Ctrl+Shift+P) and neutral terms by default
+  ("Standard"). Settings and the command palette switch to "Apple", which shows ⌘ ⇧ ⌥ ⌃ and
+  the Mac's terms. The shortcuts themselves are on Ctrl in both styles.
+- **Replacements for macOS services:** the freedesktop trash with Put Back, the Secret Service
+  as password store, thumbnails through the desktop's thumbnailers, SMB through GVfs, "Open
+  With" from the desktop entries, drag and drop to other programs on X11, bubblewrap as plugin
+  sandbox, system load from `/proc`.
+- **Hidden on Linux:** Finder tags, iCloud, Box, the Image Tools plugin and the bug report
+  forms.
+- **Updates** are off until you name a feed of your own in `~/.config/Manta/update-feed.json`;
+  an update for the Mac is never downloaded.
+
+The manual has a chapter about it: [Manta on Linux](docs/manual/en/21-linux.md)
+([Deutsch](docs/manual/de/21-linux.md)). Every decision of the port, what was tested and what
+could not be tested is in [docs/linux-port.md](docs/linux-port.md) (in German).
+
 ## Building from source
 
 You need macOS with the Xcode Command Line Tools (`xcode-select --install`) and Rust via

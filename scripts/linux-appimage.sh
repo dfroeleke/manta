@@ -13,7 +13,9 @@ set -eu
 cd "$(dirname "$0")/.."
 mkdir -p dist
 exec scripts/linux-docker.sh sh -euc '
-    cargo build --release -p manta
+    # Die Bildschirmfotos des Handbuchs als WebP einbetten (rund ein Drittel
+    # kleiner); ohne cwebp im Image bricht der Bau ab, statt still PNG zu nehmen.
+    MANTA_REQUIRE_CWEBP=1 cargo build --release -p manta
     VERSION=$(cargo metadata --no-deps --format-version 1 |
         python3 -c "import json,sys; print(next(p[\"version\"] for p in json.load(sys.stdin)[\"packages\"] if p[\"name\"] == \"manta\"))")
     APPDIR=target/appimage/Manta.AppDir

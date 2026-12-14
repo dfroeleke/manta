@@ -66,9 +66,10 @@ COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
 # AppImage (scripts/linux-appimage.sh): squashfs-tools packt den Inhalt,
 # davor kommt das statische Startprogramm des AppImage-Projekts
 # (type2-runtime). Mehr braucht ein AppImage nicht; appimagetool ist selbst
-# ein AppImage und bräuchte FUSE im Container.
+# ein AppImage und bräuchte FUSE im Container. cwebp (Paket webp) lässt
+# den Bau die Bildschirmfotos des Handbuchs als WebP einbetten statt als PNG.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        squashfs-tools desktop-file-utils \
+        squashfs-tools desktop-file-utils webp \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL -o /usr/local/share/appimage-runtime-x86_64 \
         https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 \
